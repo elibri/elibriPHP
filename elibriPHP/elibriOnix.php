@@ -1135,9 +1135,13 @@ class ElibriProduct {
   }
 
 
-  //! Jeśli autorzy nie są wymienieni z nazwisko, to zwróć true (praca zbiorowa)
+  //! Jeśli autorzy nie są wymienieni z nazwiska, to zwróć true (praca zbiorowa)
+  //! Autor AI albo syntezowany głos lektora nie oznacza pracy zbiorowej - patrz ElibriContributor::$ai
   function unnamed_persons() {
-    return (count($this->contributors) && (isset($this->contributors[0]->unnamed_persons)));
+    foreach ($this->contributors as $c) {
+      if ($c->role == ElibriDictContributorRole::AUTHOR && $c->various_persons) return true;
+    }
+    return false;
   }
 
   function translators() {
@@ -1151,13 +1155,14 @@ class ElibriProduct {
   }
 
 
+  //! Lista autorów: imiona i nazwiska, "AI" dla autora AI, albo array("praca zbiorowa")
   function authors() {
 
     $res = array();
     if ($this->unnamed_persons()) $res[] = "praca zbiorowa";
     else {
       foreach ($this->contributors as $c)
-        if ($c->role == ElibriDictContributorRole::AUTHOR) $res[] = $c->person_name;
+        if ($c->role == ElibriDictContributorRole::AUTHOR) $res[] = $c->ai ? "AI" : $c->person_name;
     }
 
     return $res;
@@ -1422,8 +1427,16 @@ class ElibriContributor extends ElibriAnnotatedObject {
   //! biogram osoby
   public $biographical_note;
 
-  //! true, jeśli praca zbiorowa
+  //! kod UnnamedPersons, gdy twórca nie jest wymieniony z nazwiska (patrz ElibriDictUnnamedPersons), inaczej null:
+  //! 04 - praca zbiorowa, 05-08 - głos syntetyzowany, 09 - AI (np. autor, tłumacz, projektant okładki)
   public $unnamed_persons;
+
+  //! true, jeśli twórcami są różne osoby (praca zbiorowa, UnnamedPersons 04)
+  public $various_persons = false;
+
+  //! true, jeśli twórcą jest AI - syntezowany głos lektora (wtedy również ElibriContributor::$ai_generated_voice)
+  //! albo AI w dowolnej roli, np. autor, tłumacz, projektant okładki (UnnamedPersons 09)
+  public $ai = false;
 
   //! rola w postaci Stringa - np. 'AUTHOR'
   public $role_name;
@@ -1473,6 +1486,8 @@ class ElibriContributor extends ElibriAnnotatedObject {
       ElibriDictUnnamedPersons::SYNTHESISED_VOICE_UNSPECIFIED,
       ElibriDictUnnamedPersons::SYNTHESISED_VOICE_BASED_ON_REAL_VOICE,
     ), true);
+    $this->ai = $this->ai_generated_voice || $this->unnamed_persons === ElibriDictUnnamedPersons::AI;
+    $this->various_persons = $this->unnamed_persons === ElibriDictUnnamedPersons::VARIOUS_AUTHORS;
 
     foreach ($xml_fragment->getElementsByTagName("NameIdentifier") as $identifier_fragment) {
       $identifier = new ElibriNameIdentifier($identifier_fragment);

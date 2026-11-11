@@ -2796,6 +2796,9 @@ class ElibriDictUnnamedPersons extends  ElibriDictElement {
   //! Głos syntetyzowany - bazujący na głosie aktora
   const SYNTHESISED_VOICE_BASED_ON_REAL_VOICE = '08';
 
+  //! AI (Sztuczna Inteligencja)
+  const AI = '09';
+
 
   protected function __construct() {
       parent::__construct(array(
@@ -2804,6 +2807,7 @@ class ElibriDictUnnamedPersons extends  ElibriDictElement {
           new ElibriDictAtom('06', array('pl' => 'Głos syntetyzowany - kobiecy', 'en' => 'Synthesised voice – female'), 'SYNTHESISED_VOICE_FEMALE'),
           new ElibriDictAtom('07', array('pl' => 'Głos syntetyzowany', 'en' => 'Synthesised voice – female'), 'SYNTHESISED_VOICE_UNSPECIFIED'),
           new ElibriDictAtom('08', array('pl' => 'Głos syntetyzowany - bazujący na głosie aktora', 'en' => 'Synthesised voice – based on real voice'), 'SYNTHESISED_VOICE_BASED_ON_REAL_VOICE'),
+          new ElibriDictAtom('09', array('pl' => 'AI (Sztuczna Inteligencja)', 'en' => 'AI (Artificial intelligence)'), 'AI'),
       ));
 
    }

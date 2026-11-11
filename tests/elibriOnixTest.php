@@ -68,6 +68,11 @@ class ElibriOnixTest extends TestCase {
     $this->assertFalse($product->no_contributors());
     $this->assertTrue($product->unnamed_persons());
     $this->assertEquals(array("praca zbiorowa"), $product->authors());
+
+    $author = $product->contributors[0];
+    $this->assertTrue($author->various_persons);
+    $this->assertFalse($author->ai);
+    $this->assertEquals(ElibriDictUnnamedPersons::VARIOUS_AUTHORS, $author->unnamed_persons);
   }
 
   public function test_edition_number() {
@@ -636,6 +641,7 @@ class ElibriOnixTest extends TestCase {
     $this->assertEquals("READ_BY", $lector->role_name);
     $this->assertEquals("Maciej Kowalik", $lector->person_name);
     $this->assertFalse($lector->ai_generated_voice);
+    $this->assertFalse($lector->ai);
     $this->assertNull($lector->unnamed_persons);
 
 
@@ -753,6 +759,8 @@ class ElibriOnixTest extends TestCase {
     $this->assertEquals(array("William Szekspir"), $author->alternative_names);
     $this->assertNull($author->voice_name);
     $this->assertFalse($author->ai_generated_voice);
+    $this->assertFalse($author->ai);
+    $this->assertFalse($author->various_persons);
   }
 
   public function test_ai_voice() {
@@ -760,6 +768,9 @@ class ElibriOnixTest extends TestCase {
     $lector = $product->contributors[1];
 
     $this->assertTrue($lector->ai_generated_voice);
+    $this->assertTrue($lector->ai);
+    $this->assertFalse($lector->various_persons);
+    $this->assertFalse($product->unnamed_persons());
     $this->assertNull($lector->voice_name);
     $this->assertEquals(array(), $lector->alternative_names);
   }
@@ -772,6 +783,32 @@ class ElibriOnixTest extends TestCase {
     $this->assertEquals("Wojtek", $lector->voice_name);
     $this->assertEquals(array(), $lector->alternative_names);
     $this->assertEquals(array(), $lector->name_identifiers);
+    $this->assertTrue($lector->ai);
+  }
+
+  //! AI jako autor i projektant okładki: ElibriContributor::$ai bez ElibriContributor::$ai_generated_voice
+  public function test_ai_authored() {
+    $product = $this->load("onix_ai_authored_example.xml");
+
+    $this->assertEquals(2, count($product->contributors));
+    $this->assertFalse($product->no_contributors());
+    $this->assertFalse($product->unnamed_persons());
+    $this->assertEquals(array("AI"), $product->authors());
+
+    $author = $product->contributors[0];
+    $this->assertEquals("AUTHOR", $author->role_name);
+    $this->assertEquals(ElibriDictUnnamedPersons::AI, $author->unnamed_persons);
+    $this->assertTrue($author->ai);
+    $this->assertFalse($author->ai_generated_voice);
+    $this->assertFalse($author->various_persons);
+    $this->assertNull($author->person_name);
+    $this->assertNull($author->voice_name);
+
+    $designer = $product->contributors[1];
+    $this->assertEquals("COVER_DESIGNER", $designer->role_name);
+    $this->assertEquals(ElibriDictUnnamedPersons::AI, $designer->unnamed_persons);
+    $this->assertTrue($designer->ai);
+    $this->assertFalse($designer->ai_generated_voice);
   }
 
   public function test_person_as_subject() {

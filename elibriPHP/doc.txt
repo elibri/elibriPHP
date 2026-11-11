@@ -24,6 +24,19 @@
  *
  * \section changes Lista zmian:
  *
+ * \subsection c11112026 11 listopada 2026 roku (wersja 0.12.0)
+ *
+ * - twórcą może być AI nie tylko jako lektor: książka może być napisana, przetłumaczona albo mieć okładkę zaprojektowaną przez AI
+ *   (`UnnamedPersons` 09, nowa stała `ElibriDictUnnamedPersons::AI`). Nowe pole `ElibriContributor::$ai` jest true dla każdego twórcy AI,
+ *   także dla syntezowanego głosu lektora - `ElibriContributor::$ai_generated_voice` pozostaje true tylko dla głosu.
+ *   Szczegóły w teście `ElibriOnixTest::test_ai_authored()`.
+ * - nowe pole `ElibriContributor::$various_persons` - true dla pracy zbiorowej (`UnnamedPersons` 04).
+ * - `ElibriProduct::unnamed_persons()` zgodnie z opisem zwraca true tylko dla pracy zbiorowej (autor z `UnnamedPersons` 04). Wcześniej
+ *   sprawdzało tylko pierwszego twórcę i zwracało true dla każdego kodu `UnnamedPersons`, także dla syntezowanego głosu i AI,
+ *   a `ElibriProduct::authors()` podawało wtedy "praca zbiorowa".
+ * - `ElibriProduct::authors()` podaje "AI" dla autora AI (zamiast pustej wartości).
+ * - pola `ElibriContributor::$unnamed_persons` i `ElibriContributor::$ai_generated_voice` działają bez zmian.
+ *
  * \subsection c19102026 19 października 2026 roku (wersje 0.9.1, 0.10.0, 0.10.1 i 0.11.0)
  *
  * Wersja 0.11.0 - obsługa nowych elementów ONIX-a (szczegóły w testach w katalogu `tests`):
