@@ -1,0 +1,246 @@
+{
+  "id": "map",
+  "title": "Road map",
+  "description": "A sheet map with a map scale.",
+  "source": {
+    "kind": "record",
+    "product": "map",
+    "record_references": [
+      "93d49077bd4da20955af"
+    ]
+  },
+  "message": {
+    "release": "3.1",
+    "header": {
+      "sent_date_time": "20261019",
+      "sender": {
+        "sender_name": "Elibri sp. z o. o."
+      }
+    },
+    "products": [
+      {
+        "record_reference": "93d49077bd4da20955af",
+        "notification_type": "03",
+        "deletion_text": null,
+        "isbn13": "9788377057438",
+        "ean": null,
+        "doi": null,
+        "proprietary_identifiers": {},
+        "product_composition": "00",
+        "onix_product_form": "CA",
+        "product_form": "CA",
+        "product_form_name": "SHEET_MAP",
+        "product_form_details": [],
+        "cover_type": null,
+        "finishings": [],
+        "finishing_names": [],
+        "finishing_name_descriptions": [],
+        "product_packaging": null,
+        "product_packaging_name": null,
+        "product_packaging_name_description": null,
+        "digital_formats": [],
+        "technical_protections": [],
+        "epub_license": null,
+        "number_of_pieces": null,
+        "players_number_from": null,
+        "players_number_to": null,
+        "playing_time_from": null,
+        "playing_time_to": null,
+        "carries_ce_logo": false,
+        "carries_unsuitable_for_children_below_3_logo": false,
+        "carries_en71_logo": false,
+        "minimum_age_warning": null,
+        "toy_safety_warning": null,
+        "declaration_of_conformity_url": null,
+        "height": 225,
+        "width": 130,
+        "thickness": null,
+        "weight": null,
+        "map_scale": 700000,
+        "country_of_manufacture": null,
+        "cn_code": null,
+        "series": [
+          {
+            "name": "Kompas",
+            "number_within_series": null
+          }
+        ],
+        "issn": null,
+        "issn_with_hyphens": null,
+        "title": "Polska 2015 mapa samochodowa dla profesjonalistów 1: 700 000",
+        "subtitle": null,
+        "collection_title": null,
+        "collection_part_number": null,
+        "title_eng": null,
+        "original_title": null,
+        "contributors": [
+          {
+            "id": null,
+            "datestamp": null,
+            "number": null,
+            "role": "A01",
+            "role_name": "AUTHOR",
+            "from_language": null,
+            "person_name": null,
+            "titles_before_names": null,
+            "names_before_key": null,
+            "prefix_to_key": null,
+            "key_names": null,
+            "names_after_key": null,
+            "biographical_note": null,
+            "unnamed_persons": "04",
+            "various_persons": true,
+            "ai": false,
+            "ai_generated_voice": false,
+            "ai_voice_description": null,
+            "voice_name": null,
+            "isni": null,
+            "viaf": null,
+            "alternative_names": []
+          }
+        ],
+        "no_contributor": false,
+        "edition_statement": null,
+        "edition_types": [],
+        "edition_type_names": [],
+        "edition_type_descriptions": [],
+        "languages": [
+          {
+            "role": "01",
+            "role_name": "LANGUAGE_OF_TEXT",
+            "code": "pol",
+            "language": "polski"
+          }
+        ],
+        "number_of_pages": null,
+        "duration": null,
+        "number_of_characters": null,
+        "number_of_illustrations": null,
+        "thema_subjects": [
+          {
+            "code": "WTR",
+            "heading_texts": [
+              "Lifestyle, hobby i rozrywka / Turystyka i wypoczynek / Mapy i atlasy turystyczne"
+            ]
+          },
+          {
+            "code": "1DTP",
+            "heading_texts": [
+              "Kwalifikatory miejsca / Europa / Europa Wschodnia / Polska"
+            ]
+          }
+        ],
+        "thema_version": "1.6",
+        "publisher_categories": [],
+        "keywords": [],
+        "names_as_subject": [],
+        "reading_age_from": null,
+        "reading_age_to": null,
+        "table_of_contents": null,
+        "description": {
+          "id": 63573,
+          "datestamp": "2015-01-23T15:57",
+          "text": "<p> Jedna z najbardziej szczegółowych map na rynku, w skali 1:700 000. Zawiera pełną sieć autostrad, dróg ekspresowych, krajowych i wojewódzkich, a także informacje o tych budowanych i planowanych do 2016 r.</p> <p> Kierowca znajdzie w nim mnóstwo przydatnych informacji, takich jak:</p> <p> • gęsta sieć dróg asfaltowych niższych kategorii, • ponad 14 tys. zaznaczonych miast, osiedli i wsi, • okolice Warszawy w szczegółowej skali 1:200 000, • podział dróg krajowych i wojewódzkich według dopuszczalnego nacisku na oś, • informacje o ograniczeniach skrajni pionowych i ograniczeniach nośności wiaduktów i mostów.</p> <p> Dodatkowo publikacja zawiera spis kodów pocztowych i mapę przeglądową tablic rejestracyjnych.</p> <p> Legenda w trzech językach (polskim, niemieckim, angielskim, słowackim, litewskim).</p>",
+          "text_eng": null
+        },
+        "short_description": null,
+        "short_collection_description": null,
+        "list_of_contents": null,
+        "open_access_statement": null,
+        "excerpts": [],
+        "supporting_resources": [],
+        "front_cover": {
+          "id": 65191,
+          "datestamp": "2015-01-23T14:58",
+          "link": "https://www.elibri.com.pl/attachments/93d49077bd4da20955af/cover-a877817e4ed0d9ad5ecc3bf46b1ca312/original.jpg",
+          "md5": "a877817e4ed0d9ad5ecc3bf46b1ca312",
+          "file_size": 2871785
+        },
+        "preview_exists": false,
+        "excerpt_infos": [],
+        "imprint_name": "DW PWN",
+        "imprint_id": 624,
+        "publisher_name": "DW PWN",
+        "publisher_id": 279,
+        "publisher_website": null,
+        "city_of_publication": "Warszawa",
+        "safety_contact": {
+          "company_name": "DOM WYDAWNICZY PWN Sp. z o.o.",
+          "phone": "22 695 43 04",
+          "email": null,
+          "street": "Gottlieba Daimlera 2",
+          "city": "Warszawa",
+          "postal_code": "02-460",
+          "country_code": "PL"
+        },
+        "publishing_status": "04",
+        "current_state": "published",
+        "publishing_date": {
+          "format": "00",
+          "format_name": "YYYYMMDD",
+          "date": "20150124",
+          "parsed": [
+            "2015",
+            "01",
+            "24"
+          ]
+        },
+        "premiere": "2015-01-24",
+        "distribution_start": null,
+        "licence_limited_to": null,
+        "unlimited_licence": true,
+        "sales_restrictions": false,
+        "sales_restrictions_info": null,
+        "territory_countries": [],
+        "territory_regions": [
+          "WORLD"
+        ],
+        "sale_restricted_to_poland": false,
+        "alternative_format_record_references": [],
+        "file_infos": [],
+        "supply_details": [
+          {
+            "supplier": {
+              "role": "01",
+              "role_name": "PUB_TO_RET",
+              "role_description": "sprzedaż wydawnictwa do detalu",
+              "vat_id": "PL5213408319",
+              "name": "DW PWN",
+              "website": null
+            },
+            "product_availability": "40",
+            "product_availability_name": "NOT_AVAILABLE",
+            "supplier_own_coding": null,
+            "on_hand": 0,
+            "proximity": "03",
+            "proximity_name": "EXACTLY",
+            "pack_quantity": null,
+            "unpriced_item_type": null,
+            "prices": [
+              {
+                "type": "02",
+                "type_name": "RRP_WITH_TAX",
+                "qualifier": "05",
+                "amount": 6.49,
+                "tax_type": "01",
+                "vat": 5,
+                "currency_code": "PLN",
+                "printed_on_product": null,
+                "printed_on_product_name": null,
+                "position_on_product": null,
+                "price_date_type": null,
+                "price_date_value": null
+              }
+            ]
+          }
+        ],
+        "vat": 5,
+        "future_price_from": null,
+        "future_cover_price": null,
+        "current_price_until": null,
+        "cover_price": 6.49,
+        "additional_trade_information": null
+      }
+    ]
+  }
+}

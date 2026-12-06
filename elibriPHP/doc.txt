@@ -24,6 +24,54 @@
  *
  * \section changes Lista zmian:
  *
+ * \subsection c04122026 4 grudnia 2026 roku (wersja 0.13.0)
+ *
+ * Parser jest zgodny ze <a href='https://github.com/elibri/onix-parser-spec'>specyfikacją parsera ONIX</a> - przechodzi wszystkie jej przypadki testowe
+ * (kopia w katalogu `tests/onix_parser_fixtures`, test `ElibriOnixSpecTest`).
+ *
+ * Wynik w kształcie opisanym w specyfikacji:
+ * - `ElibriOnixMessage::to_spec_array()` i `ElibriOnixMessage::to_spec_json()` zwracają wiadomość dokładnie w kształcie opisanym w specyfikacji:
+ *   liczby jako liczby, daty jako napisy, serie jako `{name, number_within_series}`, okładka i fragmenty plików poza `supporting_resources`.
+ *   Pola obiektów biblioteki zachowują dotychczasowe nazwy, typy i kształt. Skrypt `bin/onix-parse` wypisuje ten JSON dla pliku ONIX.
+ *
+ * Nowe pola:
+ * - `ElibriOnixMessage::$release` - wersja ONIX-a.
+ * - `ElibriProduct`: `$onix_product_form` (forma produktu dokładnie tak, jak w ONIX-ie, np. `BB`), `$doi`, `$map_scale`, `$number_of_characters`,
+ *   `$title_eng`, `$no_contributor`, `$thema_version`, `$publisher_categories`, `$imprint_id`, `$publisher_website`, `$distribution_start`,
+ *   `$technical_protections` (wszystkie zabezpieczenia pliku, np. `WATERMARK` i `LCP`), `$epub_license` (`ElibriEpubLicense`),
+ *   `$finishing_name_descriptions`, `$product_packaging_name_description`, `$alternative_format_record_references` (ta sama książka w innych formatach),
+ *   teksty `$short_collection_description`, `$list_of_contents` i `$open_access_statement`.
+ * - `ElibriProduct::$collection_part_number` i `ElibriProduct::$current_price_until` - pola `$collection_part` i `$currrent_price_until` (z literówką)
+ *   zawierają te same wartości i są przestarzałe.
+ * - `ElibriTextContent::$text_eng`, `ElibriSubject::$heading_texts`, `ElibriContributor::$ai_voice_description`, `ElibriTitleElement::$language`.
+ * - `ElibriSupportingResource::$md5` i `ElibriSupportingResource::$file_size`.
+ * - `ElibriSalesRestriction::$outlet_identifier` (`ElibriSalesOutletIdentifier`), `ElibriPublisher::$website`, `ElibriImprint::$id`.
+ * - `ElibriSupplier::$role_name`, `ElibriSupplier::$role_description` i `ElibriSupplier::$vat_id`, `ElibriSupplyDetail::$unpriced_item_type`,
+ *   `ElibriPrice::$qualifier`.
+ *
+ * Zmiany w zachowaniu dotychczasowych pól - warto sprawdzić, czy Twoja integracja na nich nie polega:
+ * - plik mobi ma w `ElibriProduct::$product_form_details` kod `E116` (`ElibriDictProductFormDetail::AMAZON_KINDLE`), także wtedy, gdy ONIX zawiera
+ *   `E127` (`MOBIPOCKET`) - tak, jak dziś wysyła go Elibri. `ElibriProduct::$digital_formats` nadal zawiera `MOBI`.
+ * - `ElibriProduct::$proprietary_identifiers` nie zawiera już identyfikatorów produktów powiązanych (klucz `elibri` z RecordReference tej samej książki
+ *   w innym formacie) - są w `ElibriProduct::$alternative_format_record_references` i `ElibriProduct::$related_products`.
+ * - gdy produkt ma tytuł w dwóch językach, `ElibriProduct::$title`, `$subtitle` i `$full_title` zawierają pierwszy z nich (polski), a angielski jest
+ *   w `ElibriProduct::$title_eng`. Wcześniej wygrywał ostatni tytuł, czyli angielski.
+ * - `ElibriProduct::$keywords` zawiera słowa kluczowe we wszystkich językach, a nie tylko z pierwszego `SubjectHeadingText`.
+ * - wszystkie wartości tekstowe są pozbawione białych znaków na początku i końcu (np. słowa kluczowe, numer telefonu w `ElibriSafetyContact`).
+ * - elementy są odczytywane tylko z miejsc przewidzianych przez ONIX (bezpośrednie dzieci), a gdy element występuje kilka razy tam, gdzie pole
+ *   ma jedną wartość, liczy się pierwszy - wcześniej w części pól wygrywał ostatni.
+ * - numer tomu zapisany przy tytule produktu (`PartNumber` w `TitleElement` poziomu 01, jak zaleca ONIX) jest odczytywany jako numer w cyklu
+ *   (`$collection_part_number`) albo w serii (`$series`), tak samo, jak numer zapisany przy nazwie cyklu lub serii.
+ * - `ElibriProduct::$sale_restricted_to_poland` jest true, gdy jedynym krajem sprzedaży jest Polska (`$territory_countries` to dokładnie `PL`).
+ *
+ * Poprawki:
+ * - e-book dostępny na wyłączność w jednej sieci (`SalesRestriction` z identyfikatorem sieci, bez nazwy i daty końca) nie powoduje już wyjątku;
+ *   wyłączność bez daty końca nie zmienia `ElibriProduct::$premiere`.
+ * - `ElibriFileInfo::$file_type` ma wartość `mp3_in_zip` dla pliku master w archiwum ZIP (wcześniej było puste).
+ * - `ElibriSupplyDetail::$prices` jest pustą tablicą, gdy dostawca nie podał ceny (np. bezpłatne książki w otwartym dostępie).
+ * - `ElibriNameAsSubject::$alternative_names` zawiera także inne zapisy nazwy organizacji.
+ * - brak opcjonalnego elementu w ONIX-ie nie powoduje ostrzeżeń ani błędów PHP.
+ *
  * \subsection c11112026 11 listopada 2026 roku (wersja 0.12.0)
  *
  * - twórcą może być AI nie tylko jako lektor: książka może być napisana, przetłumaczona albo mieć okładkę zaprojektowaną przez AI

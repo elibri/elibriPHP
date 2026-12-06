@@ -1814,6 +1814,9 @@ class ElibriDictProductFormDetail extends  ElibriDictElement {
   //! Mobipocket
   const MOBIPOCKET = 'E127';
 
+  //! Amazon Kindle
+  const AMAZON_KINDLE = 'E116';
+
   //! MP3
   const MP3 = 'A103';
 
@@ -1826,6 +1829,7 @@ class ElibriDictProductFormDetail extends  ElibriDictElement {
           new ElibriDictAtom('E101', array('pl' => 'EPUB', 'en' => 'EPUB'), 'EPUB'),
           new ElibriDictAtom('E107', array('pl' => 'PDF', 'en' => 'PDF'), 'PDF'),
           new ElibriDictAtom('E127', array('pl' => 'Mobipocket', 'en' => 'Mobipocket'), 'MOBIPOCKET'),
+          new ElibriDictAtom('E116', array('pl' => 'Amazon Kindle', 'en' => 'Amazon Kindle'), 'AMAZON_KINDLE'),
           new ElibriDictAtom('A103', array('pl' => 'MP3', 'en' => 'MP3'), 'MP3'),
           new ElibriDictAtom('A113', array('pl' => 'LPF', 'en' => 'LPF'), 'LPF'),
       ));

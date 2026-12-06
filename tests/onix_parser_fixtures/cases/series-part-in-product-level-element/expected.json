@@ -1,0 +1,480 @@
+{
+  "id": "series-part-in-product-level-element",
+  "title": "Series number in a product-level element of the collection",
+  "description": "The same record as printed-book, but inside <Collection> the PartNumber of the series is in a TitleElement of level 01 of its own, after the level 02 element with the name. The output is the same.",
+  "source": {
+    "kind": "record",
+    "product": "printed_book",
+    "record_references": [
+      "c937e645aeb6050c0246"
+    ]
+  },
+  "message": {
+    "release": "3.1",
+    "header": {
+      "sent_date_time": "20261019",
+      "sender": {
+        "sender_name": "Elibri sp. z o. o."
+      }
+    },
+    "products": [
+      {
+        "record_reference": "c937e645aeb6050c0246",
+        "notification_type": "03",
+        "deletion_text": null,
+        "isbn13": "9788397740839",
+        "ean": null,
+        "doi": null,
+        "proprietary_identifiers": {},
+        "product_composition": "00",
+        "onix_product_form": "BB",
+        "product_form": "BA",
+        "product_form_name": "BOOK",
+        "product_form_details": [],
+        "cover_type": "twarda",
+        "finishings": [],
+        "finishing_names": [],
+        "finishing_name_descriptions": [],
+        "product_packaging": null,
+        "product_packaging_name": null,
+        "product_packaging_name_description": null,
+        "digital_formats": [],
+        "technical_protections": [],
+        "epub_license": null,
+        "number_of_pieces": null,
+        "players_number_from": null,
+        "players_number_to": null,
+        "playing_time_from": null,
+        "playing_time_to": null,
+        "carries_ce_logo": false,
+        "carries_unsuitable_for_children_below_3_logo": false,
+        "carries_en71_logo": false,
+        "minimum_age_warning": null,
+        "toy_safety_warning": null,
+        "declaration_of_conformity_url": null,
+        "height": 300,
+        "width": 240,
+        "thickness": 1300,
+        "weight": 620,
+        "map_scale": null,
+        "country_of_manufacture": "PL",
+        "cn_code": null,
+        "series": [
+          {
+            "name": "Joanna Concejo",
+            "number_within_series": "8"
+          }
+        ],
+        "issn": null,
+        "issn_with_hyphens": null,
+        "title": "Dokąd wędrują kamyki",
+        "subtitle": null,
+        "collection_title": null,
+        "collection_part_number": null,
+        "title_eng": null,
+        "original_title": "Ricochets",
+        "contributors": [
+          {
+            "id": 513210,
+            "datestamp": "2026-09-14T16:32",
+            "number": 1,
+            "role": "A01",
+            "role_name": "AUTHOR",
+            "from_language": null,
+            "person_name": "Gilles Baum",
+            "titles_before_names": null,
+            "names_before_key": "Gilles",
+            "prefix_to_key": null,
+            "key_names": "Baum",
+            "names_after_key": null,
+            "biographical_note": "<p>Gilles Baum urodził się w 1975 roku w Miluzie, we Francji. Po ukończeniu studiów matematycznych rozpoczął pracę nauczyciela w szkole podstawowej. Swoje pierwsze teksty dla dzieci pisał po kryjomu, w zaciszu własnej kuchni. Jest autorem ponad trzydziestu książek obrazkowych, dwóch powieści oraz czterech sztuk teatralnych. Za książkę<strong>„Fechamos”</strong>(z ilustracjami Régisa Lejonca), otrzymał wyróżnienie jury Targów Książki Dziecięcej w Bolonii w 2022 roku. „Dokąd wędrują kamyki” to pierwsza książka stworzona z Joanną Concejo, a zarazem pierwsza książka autora wydana w Polsce.</p>",
+            "unnamed_persons": null,
+            "various_persons": false,
+            "ai": false,
+            "ai_generated_voice": false,
+            "ai_voice_description": null,
+            "voice_name": null,
+            "isni": null,
+            "viaf": null,
+            "alternative_names": []
+          },
+          {
+            "id": 513211,
+            "datestamp": "2026-09-14T16:32",
+            "number": 2,
+            "role": "A12",
+            "role_name": "ILLUSTRATOR",
+            "from_language": null,
+            "person_name": "Joanna Concejo",
+            "titles_before_names": null,
+            "names_before_key": "Joanna",
+            "prefix_to_key": null,
+            "key_names": "Concejo",
+            "names_after_key": null,
+            "biographical_note": "<p>Joanna Concejo – urodziła się w 1971 roku w Słupsku, studiowała na Akademii Sztuk Pięknych w Poznaniu, na Wydziale Grafiki. W 1998 roku z dyplomem z rysunku i ilustracji w kieszeni osiadła na stałe we Francji. Po raz pierwszy jako artystka została zauważona dzięki instalacjom w 2002 roku, kiedy to została zaproszona do udziału w Busan Biennale w Korei. Rok później pokazała swoje prace na wystawie sztuki współczesnej w Chelles (we Francji). W następnych latach odbyło się kilka wystaw jej prac (w Berlinie, w Paryżu). W 2004 roku wysłała swoje rysunki na Międzynarodowe Targi Książki dla Dzieci w Bolonii i została zakwalifikowana na wystawę ilustratorów – to był początek jej pracy w dziedzinie ilustracji książkowej. Uczestniczyła w wielu wystawach zbiorowych, miała wystawy indywidualne: w Bolonii, w Lizbonie, w Seulu, w Paryżu, w Oxfordzie. Joanna Concejo współpracuje regularnie z Le Petit Atelier de Paris (projektowanie użytkowe, ceramika) oraz ze szkołą ilustracji Fabbrica delle Favole – Macerata/Włochy. Laureatka wyróżnienia Bologna Ragazzi Award. Jej książki ukazały się w ponad 20 krajach.</p>",
+            "unnamed_persons": null,
+            "various_persons": false,
+            "ai": false,
+            "ai_generated_voice": false,
+            "ai_voice_description": null,
+            "voice_name": null,
+            "isni": null,
+            "viaf": null,
+            "alternative_names": []
+          },
+          {
+            "id": 513212,
+            "datestamp": "2026-09-14T16:32",
+            "number": 3,
+            "role": "B06",
+            "role_name": "TRANSLATOR",
+            "from_language": "fre",
+            "person_name": "Dorota Hartwich",
+            "titles_before_names": null,
+            "names_before_key": "Dorota",
+            "prefix_to_key": null,
+            "key_names": "Hartwich",
+            "names_after_key": null,
+            "biographical_note": "<p>Dorota Hartwich</p>\n<p>Autorka, Tłumaczka</p>\n<p>Z wykształcenia romanistka, studiowała literaturę francuską i filozofię na Uniwersytecie Wrocławskim oraz na Uniwersytecie Charles’a de Gaulle’a w Lille, we Francji. Redaktorka, wydawczyni, tłumaczka, krytyczka sztuki. Autorka kilku książek dla dzieci oraz powieści biograficznej \\\"\"Gattora. Życie Leonor Fini\\\"\". Z francuskiego przełożyła m.in. powieści Emmanuelle Pagano, Sophie Daull, Gaëlle Josse, Isabelle Wéry, teksty Tomiego Ungerera, Bernarda Friota, Laëtitii Bourget, Jeana-François Martina. Członkini The International Association of Art Critics (AICA), mianowana przez Ministra Kultury Francji Kawalerem Orderu Sztuki i Literatury.‍</p>",
+            "unnamed_persons": null,
+            "various_persons": false,
+            "ai": false,
+            "ai_generated_voice": false,
+            "ai_voice_description": null,
+            "voice_name": null,
+            "isni": null,
+            "viaf": null,
+            "alternative_names": []
+          }
+        ],
+        "no_contributor": false,
+        "edition_statement": null,
+        "edition_types": [],
+        "edition_type_names": [],
+        "edition_type_descriptions": [],
+        "languages": [
+          {
+            "role": "01",
+            "role_name": "LANGUAGE_OF_TEXT",
+            "code": "pol",
+            "language": "polski"
+          }
+        ],
+        "number_of_pages": 64,
+        "duration": null,
+        "number_of_characters": null,
+        "number_of_illustrations": 48,
+        "thema_subjects": [
+          {
+            "code": "XAB",
+            "heading_texts": [
+              "Komiks i powieść graficzna i manga / Komiks i powieść graficzna i manga – style i tradycje / Powieść graficzna"
+            ]
+          },
+          {
+            "code": "XQA",
+            "heading_texts": [
+              "Komiks i powieść graficzna i manga / Komiks i powieść graficzna i manga – gatunki / Komiks i powieść graficzna i manga – wspomnienia i literatura faktu"
+            ]
+          },
+          {
+            "code": "XQE",
+            "heading_texts": [
+              "Komiks i powieść graficzna i manga / Komiks i powieść graficzna i manga – gatunki / Komiks i powieść graficzna i manga – społeczne i kulturalne"
+            ]
+          },
+          {
+            "code": "YDP",
+            "heading_texts": [
+              "Publikacje dla dzieci i młodzieży, edukacja / Poezja, antologie, roczniki dla dzieci i młodzieży / Poezja dla dzieci i młodzieży"
+            ]
+          },
+          {
+            "code": "YX",
+            "heading_texts": [
+              "Publikacje dla dzieci i młodzieży, edukacja / Problemy osobiste i zagadnienia społeczne dla dzieci i młodzieży"
+            ]
+          },
+          {
+            "code": "1A",
+            "heading_texts": [
+              "Kwalifikatory miejsca / Świat"
+            ]
+          },
+          {
+            "code": "2A",
+            "heading_texts": [
+              "Kwalifikatory językowe / Języki indoeuropejskie"
+            ]
+          },
+          {
+            "code": "3M",
+            "heading_texts": [
+              "Kwalifikatory chronologiczne / od ok. 1500 do dzisiaj"
+            ]
+          },
+          {
+            "code": "5AH",
+            "heading_texts": [
+              "Kwalifikatory grup docelowych i okolicznościowe / Wiek / poziom grupy docelowej / Od ok. 7 lat"
+            ]
+          },
+          {
+            "code": "5AX",
+            "heading_texts": [
+              "Kwalifikatory grup docelowych i okolicznościowe / Wiek / poziom grupy docelowej / Dla dorosłych początkujących czytelników"
+            ]
+          },
+          {
+            "code": "5LC",
+            "heading_texts": [
+              "Kwalifikatory grup docelowych i okolicznościowe / Związane z etapami życia / Odnoszący się do dzieciństwa"
+            ]
+          },
+          {
+            "code": "5LK",
+            "heading_texts": [
+              "Kwalifikatory grup docelowych i okolicznościowe / Związane z etapami życia / Dotyczący dorosłości"
+            ]
+          },
+          {
+            "code": "5LF",
+            "heading_texts": [
+              "Kwalifikatory grup docelowych i okolicznościowe / Związane z etapami życia / Dotyczący nastolatków lub dorastania"
+            ]
+          },
+          {
+            "code": "5LD",
+            "heading_texts": [
+              "Kwalifikatory grup docelowych i okolicznościowe / Związane z etapami życia / Dotyczące okresu przednastoletniego"
+            ]
+          },
+          {
+            "code": "5PB",
+            "heading_texts": [
+              "Kwalifikatory grup docelowych i okolicznościowe / Odnoszące się do określonych grup i kultur lub interesów społecznych i kulturowych / Związane z mniejszościami i grupami etnicznymi, ludnością rdzenną"
+            ]
+          },
+          {
+            "code": "5PD",
+            "heading_texts": [
+              "Kwalifikatory grup docelowych i okolicznościowe / Odnoszące się do określonych grup i kultur lub interesów społecznych i kulturowych / Odnoszące się do określonych grup/statusów społeczno-ekonomicznych"
+            ]
+          }
+        ],
+        "thema_version": "1.6",
+        "publisher_categories": [],
+        "keywords": [
+          "przemiana",
+          "przebudzenie",
+          "odnowa",
+          "dzieciństwo",
+          "otwartość",
+          "nadzieja",
+          "ciekawość",
+          "wspólnota",
+          "spotkanie"
+        ],
+        "names_as_subject": [],
+        "reading_age_from": 7,
+        "reading_age_to": 107,
+        "table_of_contents": null,
+        "description": {
+          "id": 317891,
+          "datestamp": "2026-09-14T16:32",
+          "text": "<p>Świat jest pogrążony w stagnacji; ludzie żyją jak pod wodą – w ciszy, bezruchu, rutynie. Pewnej nocy niebo rozświetlają pomarańczowe światła. Dzieci, zaintrygowane, wynurzają się na powierzchnię i spotykają tajemniczego człowieka, którypuszcza kaczki na wodzie.</p>\n<p></p>\n<p>To opowieść o przebudzeniu, sile drobnego impulsu i odzyskiwaniu kontaktu z tym, co żywe.Spotkanie z drugim człowiekiem — nieznanym — staje się początkiem zmiany i nowej energii. Pokazuje, że czasem wystarczy jeden gest i czyjaś obecność, by wszystko ruszyło na nowo.</p>\n<p></p>\n<p></p>\n<p>„Mocna, wizualna metafora zmiany i rewolucji” (za włoskim wydawcą Topipittori)</p>",
+          "text_eng": null
+        },
+        "short_description": null,
+        "short_collection_description": null,
+        "list_of_contents": null,
+        "open_access_statement": null,
+        "excerpts": [],
+        "supporting_resources": [
+          {
+            "id": 477932,
+            "datestamp": "2026-09-14T14:49",
+            "content_type": "15",
+            "content_type_name": "SAMPLE_CONTENT",
+            "mode": "03",
+            "mode_name": "IMAGE",
+            "form": "02",
+            "form_name": "DOWNLOADABLE_FILE",
+            "link": "https://www.elibri.com.pl/attachments/c937e645aeb6050c0246/477932/original.jpg",
+            "md5": "3ccd9c1e5f8c7b44849f0eb3d6e5db8c",
+            "file_size": 1044907
+          },
+          {
+            "id": 477933,
+            "datestamp": "2026-09-14T14:49",
+            "content_type": "15",
+            "content_type_name": "SAMPLE_CONTENT",
+            "mode": "03",
+            "mode_name": "IMAGE",
+            "form": "02",
+            "form_name": "DOWNLOADABLE_FILE",
+            "link": "https://www.elibri.com.pl/attachments/c937e645aeb6050c0246/477933/original.jpg",
+            "md5": "94967119289f8100a589d5768b6249b8",
+            "file_size": 1050388
+          },
+          {
+            "id": 477934,
+            "datestamp": "2026-09-14T14:49",
+            "content_type": "15",
+            "content_type_name": "SAMPLE_CONTENT",
+            "mode": "03",
+            "mode_name": "IMAGE",
+            "form": "02",
+            "form_name": "DOWNLOADABLE_FILE",
+            "link": "https://www.elibri.com.pl/attachments/c937e645aeb6050c0246/477934/original.jpg",
+            "md5": "26bd14f50737cde824b89965c73499b9",
+            "file_size": 1216818
+          },
+          {
+            "id": 477935,
+            "datestamp": "2026-09-14T14:49",
+            "content_type": "15",
+            "content_type_name": "SAMPLE_CONTENT",
+            "mode": "03",
+            "mode_name": "IMAGE",
+            "form": "02",
+            "form_name": "DOWNLOADABLE_FILE",
+            "link": "https://www.elibri.com.pl/attachments/c937e645aeb6050c0246/477935/original.jpg",
+            "md5": "78ed3b21d657daa19bccac780d7e526d",
+            "file_size": 1759595
+          },
+          {
+            "id": 477936,
+            "datestamp": "2026-09-14T14:49",
+            "content_type": "15",
+            "content_type_name": "SAMPLE_CONTENT",
+            "mode": "03",
+            "mode_name": "IMAGE",
+            "form": "02",
+            "form_name": "DOWNLOADABLE_FILE",
+            "link": "https://www.elibri.com.pl/attachments/c937e645aeb6050c0246/477936/original.jpg",
+            "md5": "716272f1f7e7c08b0e01430b6ba715bc",
+            "file_size": 1629802
+          },
+          {
+            "id": 477937,
+            "datestamp": "2026-09-14T14:49",
+            "content_type": "15",
+            "content_type_name": "SAMPLE_CONTENT",
+            "mode": "03",
+            "mode_name": "IMAGE",
+            "form": "02",
+            "form_name": "DOWNLOADABLE_FILE",
+            "link": "https://www.elibri.com.pl/attachments/c937e645aeb6050c0246/477937/original.jpg",
+            "md5": "fa1a8461cae5c0eb81a0f575ff7494ab",
+            "file_size": 1043738
+          },
+          {
+            "id": 477938,
+            "datestamp": "2026-09-14T14:49",
+            "content_type": "15",
+            "content_type_name": "SAMPLE_CONTENT",
+            "mode": "03",
+            "mode_name": "IMAGE",
+            "form": "02",
+            "form_name": "DOWNLOADABLE_FILE",
+            "link": "https://www.elibri.com.pl/attachments/c937e645aeb6050c0246/477938/original.jpg",
+            "md5": "871e2e4bca22d8b7c2cb4d45911962a2",
+            "file_size": 1166638
+          }
+        ],
+        "front_cover": {
+          "id": 477931,
+          "datestamp": "2026-09-14T14:46",
+          "link": "https://www.elibri.com.pl/attachments/c937e645aeb6050c0246/cover-1e51296a7de591e0abeb96434afb5060/original.png",
+          "md5": "1e51296a7de591e0abeb96434afb5060",
+          "file_size": 2557193
+        },
+        "preview_exists": false,
+        "excerpt_infos": [],
+        "imprint_name": "Format",
+        "imprint_id": 296,
+        "publisher_name": "FORMAT",
+        "publisher_id": 234,
+        "publisher_website": null,
+        "city_of_publication": "Wrocław",
+        "safety_contact": {
+          "company_name": "Wydawnictwo Format Tomasz Malejki",
+          "phone": "71 339 47 01",
+          "email": "list@wydawnictwoformat.pl",
+          "street": "Braterska 19",
+          "city": "Wrocław",
+          "postal_code": "53-015",
+          "country_code": "PL"
+        },
+        "publishing_status": "04",
+        "current_state": "published",
+        "publishing_date": {
+          "format": "00",
+          "format_name": "YYYYMMDD",
+          "date": "20261016",
+          "parsed": [
+            "2026",
+            "10",
+            "16"
+          ]
+        },
+        "premiere": "2026-10-16",
+        "distribution_start": "2026-10-16",
+        "licence_limited_to": null,
+        "unlimited_licence": true,
+        "sales_restrictions": false,
+        "sales_restrictions_info": null,
+        "territory_countries": [],
+        "territory_regions": [
+          "WORLD"
+        ],
+        "sale_restricted_to_poland": false,
+        "alternative_format_record_references": [],
+        "file_infos": [],
+        "supply_details": [
+          {
+            "supplier": {
+              "role": "01",
+              "role_name": "PUB_TO_RET",
+              "role_description": "sprzedaż wydawnictwa do detalu",
+              "vat_id": "PL8821117859",
+              "name": "FORMAT",
+              "website": null
+            },
+            "product_availability": "21",
+            "product_availability_name": "IN_STOCK",
+            "supplier_own_coding": null,
+            "on_hand": 1500,
+            "proximity": "03",
+            "proximity_name": "EXACTLY",
+            "pack_quantity": 18,
+            "unpriced_item_type": null,
+            "prices": [
+              {
+                "type": "02",
+                "type_name": "RRP_WITH_TAX",
+                "qualifier": "05",
+                "amount": 69.99,
+                "tax_type": "01",
+                "vat": 5,
+                "currency_code": "PLN",
+                "printed_on_product": "02",
+                "printed_on_product_name": "YES",
+                "position_on_product": "00",
+                "price_date_type": null,
+                "price_date_value": null
+              }
+            ]
+          }
+        ],
+        "vat": 5,
+        "future_price_from": null,
+        "future_cover_price": null,
+        "current_price_until": null,
+        "cover_price": 69.99,
+        "additional_trade_information": null
+      }
+    ]
+  }
+}

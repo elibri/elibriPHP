@@ -106,7 +106,7 @@ class ElibriDataAPIConnectionException extends ElibriDataAPIException {
 class ElibriAPI {
 
   //! wersja biblioteki
-  const VERSION = "0.12.0";
+  const VERSION = "0.13.0";
 
   /** @deprecated użyj ElibriAPI::VERSION */
   public $VERSION = self::VERSION;

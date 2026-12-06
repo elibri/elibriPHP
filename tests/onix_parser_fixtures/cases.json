@@ -1,0 +1,912 @@
+[
+  {
+    "id": "example-published-product",
+    "title": "Published book, publication month only",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_published_product_example"
+    }
+  },
+  {
+    "id": "example-preorder-product",
+    "title": "Pre-order book",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_preorder_product_example"
+    }
+  },
+  {
+    "id": "example-announced-product",
+    "title": "Announced book",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_announced_product_example"
+    }
+  },
+  {
+    "id": "example-indefinitely-postponed-product",
+    "title": "Postponed book",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_indefinitely_postponed_product_example"
+    }
+  },
+  {
+    "id": "example-cancelled-product",
+    "title": "Cancelled book",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_cancelled_product_example"
+    }
+  },
+  {
+    "id": "example-out-of-print-product",
+    "title": "Out-of-print book",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_out_of_print_product_example"
+    }
+  },
+  {
+    "id": "example-deleted-product",
+    "title": "Deleted record",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_deleted_product_example"
+    }
+  },
+  {
+    "id": "example-record-identifiers",
+    "title": "ISBN, EAN and proprietary identifiers",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_record_identifiers_example"
+    }
+  },
+  {
+    "id": "example-product-form",
+    "title": "Board game with country of manufacture and CN code",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_product_form_example"
+    }
+  },
+  {
+    "id": "example-product-subform",
+    "title": "Paperback with flaps",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_product_subform_example"
+    }
+  },
+  {
+    "id": "example-finishing",
+    "title": "Hardback with dust jacket and finishing",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_finishing_example"
+    }
+  },
+  {
+    "id": "example-packaging",
+    "title": "Book in a slipcase",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_packaging_example"
+    }
+  },
+  {
+    "id": "example-paperback-trade-information",
+    "title": "Paperback with additional trade information",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_elibri_extensions_example"
+    }
+  },
+  {
+    "id": "example-epub-details",
+    "title": "E-book formats and protection",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_epub_details_example"
+    }
+  },
+  {
+    "id": "example-ebook-with-files",
+    "title": "E-book with excerpts and master files",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_ebook_with_files_example"
+    }
+  },
+  {
+    "id": "example-digital-audiobook",
+    "title": "Downloadable audiobook with licence end date",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_digital_audiobook_example"
+    }
+  },
+  {
+    "id": "example-audiobook-extent",
+    "title": "Audiobook duration",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_audiobook_extent_example"
+    }
+  },
+  {
+    "id": "example-book-extent",
+    "title": "Page count and illustrations",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_book_extent_example"
+    }
+  },
+  {
+    "id": "example-measurement",
+    "title": "Map dimensions and scale",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_measurement_example"
+    }
+  },
+  {
+    "id": "example-pform-features",
+    "title": "Board game: players and playing time",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_pform_features_example"
+    }
+  },
+  {
+    "id": "example-safety-features",
+    "title": "Toy safety warnings",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_safety_features_example"
+    }
+  },
+  {
+    "id": "example-titles",
+    "title": "Title, subtitle, original and trade title",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_titles_example"
+    }
+  },
+  {
+    "id": "example-title-with-collection",
+    "title": "Title with a collection level",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_title_with_collection_example"
+    }
+  },
+  {
+    "id": "example-series-memberships",
+    "title": "Two series",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_series_memberships_example"
+    }
+  },
+  {
+    "id": "example-epress",
+    "title": "Magazine issue with ISSN",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_epress_example"
+    }
+  },
+  {
+    "id": "example-contributors",
+    "title": "Contributors with name parts and biography",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_contributors_example"
+    }
+  },
+  {
+    "id": "example-contributor-identifiers",
+    "title": "Contributor identifiers",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_contributor_identifiers_example"
+    }
+  },
+  {
+    "id": "example-collective-work",
+    "title": "Collective work",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_collective_work_example"
+    }
+  },
+  {
+    "id": "example-no-contributors",
+    "title": "No contributor",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_no_contributors_example"
+    }
+  },
+  {
+    "id": "example-ai-voice",
+    "title": "Audiobook read by a synthetic voice",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_ai_voice_example"
+    }
+  },
+  {
+    "id": "example-cloned-ai-voice",
+    "title": "Synthetic voice based on a real voice",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_cloned_ai_voice_example"
+    }
+  },
+  {
+    "id": "example-ai-authored",
+    "title": "Book written by AI with an AI-designed cover",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_ai_authored_example"
+    }
+  },
+  {
+    "id": "example-edition",
+    "title": "Edition statement and edition types",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_edition_example"
+    }
+  },
+  {
+    "id": "example-languages",
+    "title": "Languages",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_languages_example"
+    }
+  },
+  {
+    "id": "example-subjects",
+    "title": "Thema subjects and keywords",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_subjects_example"
+    }
+  },
+  {
+    "id": "example-categories",
+    "title": "Publisher's own categories",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_categories_example"
+    }
+  },
+  {
+    "id": "example-name-as-subject-person",
+    "title": "Person as subject",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_name_as_subject_person_example"
+    }
+  },
+  {
+    "id": "example-name-as-subject-corporate",
+    "title": "Organisation as subject",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_name_as_subject_corporate_example"
+    }
+  },
+  {
+    "id": "example-audience-range",
+    "title": "Reading age",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_audience_range_example"
+    }
+  },
+  {
+    "id": "example-texts",
+    "title": "Texts",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_texts_example"
+    }
+  },
+  {
+    "id": "example-supporting-resources",
+    "title": "Cover, sample and preview widget",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_supporting_resources_example"
+    }
+  },
+  {
+    "id": "example-related-products",
+    "title": "Related products",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_related_products_example"
+    }
+  },
+  {
+    "id": "example-publisher-info",
+    "title": "Publisher and imprint",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_publisher_info_example"
+    }
+  },
+  {
+    "id": "example-territorial-rights",
+    "title": "Sales restricted to Poland",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_territorial_rights_example"
+    }
+  },
+  {
+    "id": "example-no-territorial-restrictions",
+    "title": "Sales worldwide",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_no_territorial_restrictions"
+    }
+  },
+  {
+    "id": "example-sale-restrictions",
+    "title": "Exclusive sale in one retailer",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_sale_restrictions_example"
+    }
+  },
+  {
+    "id": "example-stock-info",
+    "title": "Stock information",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_stock_info_example"
+    }
+  },
+  {
+    "id": "example-future-price-change",
+    "title": "Scheduled price change",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_future_price_change_example"
+    }
+  },
+  {
+    "id": "printed-book",
+    "title": "Printed picture book",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "preorder-book",
+    "title": "Pre-order history book",
+    "source": {
+      "kind": "record",
+      "product": "preorder_book"
+    }
+  },
+  {
+    "id": "ebook",
+    "title": "E-book with files",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "audiobook",
+    "title": "Downloadable audiobook",
+    "source": {
+      "kind": "record",
+      "product": "audiobook"
+    }
+  },
+  {
+    "id": "board-game",
+    "title": "Board game",
+    "source": {
+      "kind": "record",
+      "product": "board_game"
+    }
+  },
+  {
+    "id": "puzzle",
+    "title": "Jigsaw puzzle",
+    "source": {
+      "kind": "record",
+      "product": "puzzle"
+    }
+  },
+  {
+    "id": "map",
+    "title": "Road map",
+    "source": {
+      "kind": "record",
+      "product": "map"
+    }
+  },
+  {
+    "id": "open-access-book",
+    "title": "Open-access e-book",
+    "source": {
+      "kind": "record",
+      "product": "open_access_book"
+    }
+  },
+  {
+    "id": "english-title",
+    "title": "English title next to the Polish one",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "english-keywords",
+    "title": "Keywords in two languages",
+    "source": {
+      "kind": "record",
+      "product": "audiobook"
+    }
+  },
+  {
+    "id": "english-description",
+    "title": "Description in two languages",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "names-as-subject",
+    "title": "Organisation and person as subjects",
+    "source": {
+      "kind": "record",
+      "product": "preorder_book"
+    }
+  },
+  {
+    "id": "contributor-authority",
+    "title": "Contributor with ISNI, VIAF and a name variant",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "contributor-name-parts",
+    "title": "Contributor name parts",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "synthetic-voice-narrator",
+    "title": "Narrator replaced by a cloned voice",
+    "source": {
+      "kind": "record",
+      "product": "audiobook"
+    }
+  },
+  {
+    "id": "collective-authorship",
+    "title": "Various authors",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "no-contributor",
+    "title": "No contributor",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "deleted",
+    "title": "Deleted e-book",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "announced",
+    "title": "Announced book",
+    "source": {
+      "kind": "record",
+      "product": "preorder_book"
+    }
+  },
+  {
+    "id": "cancelled",
+    "title": "Cancelled book",
+    "source": {
+      "kind": "record",
+      "product": "preorder_book"
+    }
+  },
+  {
+    "id": "out-of-print",
+    "title": "Out-of-print book",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "ebook-exclusive-retailer",
+    "title": "E-book exclusive to one retailer",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "printed-book-exclusive-retailer",
+    "title": "Printed book exclusive to Empik until a date",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "future-price",
+    "title": "Scheduled price change",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "no-price",
+    "title": "Book without a price",
+    "source": {
+      "kind": "record",
+      "product": "preorder_book"
+    }
+  },
+  {
+    "id": "licence-expiry",
+    "title": "E-book licence expiry date",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "collection-with-issn",
+    "title": "Cycle with an ISSN",
+    "source": {
+      "kind": "record",
+      "product": "audiobook"
+    }
+  },
+  {
+    "id": "finishing-and-packaging",
+    "title": "Cover finishing and packaging",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "lcp-protection",
+    "title": "Two technical protections",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "stock-more-than",
+    "title": "Stock 'more than'",
+    "source": {
+      "kind": "record",
+      "product": "preorder_book"
+    }
+  },
+  {
+    "id": "publication-year-only",
+    "title": "Publication year only",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "review-with-source",
+    "title": "Review with author, source title and link",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "table-of-contents-and-excerpt",
+    "title": "Table of contents and text excerpt",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "publisher-website-and-trade-info",
+    "title": "Link to the book on the publisher's site and trade information",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "edition-types",
+    "title": "Edition types",
+    "source": {
+      "kind": "record",
+      "product": "preorder_book"
+    }
+  },
+  {
+    "id": "language-of-original",
+    "title": "Language of the text and of the original",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "english-publication-language",
+    "title": "Text in English, keywords in Polish",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "publishing-sheets",
+    "title": "Length in characters",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "sales-restricted-to-poland",
+    "title": "E-book sold only in Poland",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "several-products",
+    "title": "Message with three products",
+    "source": {
+      "kind": "message"
+    }
+  },
+  {
+    "id": "onix-30-namespace",
+    "title": "ONIX 3.0 namespace",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "reformatted",
+    "title": "No indentation, escaped HTML instead of CDATA",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "unknown-elements",
+    "title": "Elements the parser does not know",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "empty-message",
+    "title": "Message without products",
+    "source": {
+      "kind": "message"
+    }
+  },
+  {
+    "id": "contributor-isni-only",
+    "title": "Contributor with an ISNI only",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "contributor-viaf-only",
+    "title": "Contributor with a VIAF only",
+    "source": {
+      "kind": "record",
+      "product": "preorder_book"
+    }
+  },
+  {
+    "id": "contributors-with-different-identifiers",
+    "title": "Each contributor identified differently",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "cycle-part-not-a-number",
+    "title": "Cycle part that is not a number",
+    "source": {
+      "kind": "record",
+      "product": "audiobook"
+    }
+  },
+  {
+    "id": "cycle-without-part",
+    "title": "Cycle without a part number",
+    "source": {
+      "kind": "record",
+      "product": "audiobook"
+    }
+  },
+  {
+    "id": "cycle-and-series",
+    "title": "Cycle and series with different names",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "cycle-name-ending-with-dot",
+    "title": "Cycle name ending with a dot",
+    "source": {
+      "kind": "record",
+      "product": "preorder_book"
+    }
+  },
+  {
+    "id": "doi",
+    "title": "DOI",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "short-collection-description",
+    "title": "Short description of the collection",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "cycle-part-in-product-level-element",
+    "title": "Cycle part number in the product-level element",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "ai-voice-marker",
+    "title": "AI voice marker only",
+    "source": {
+      "kind": "record",
+      "product": "audiobook"
+    }
+  },
+  {
+    "id": "ai-voice-male-with-name",
+    "title": "Male AI voice with a name",
+    "source": {
+      "kind": "record",
+      "product": "audiobook"
+    }
+  },
+  {
+    "id": "ai-voice-female-with-name",
+    "title": "Female AI voice with a name",
+    "source": {
+      "kind": "record",
+      "product": "audiobook"
+    }
+  },
+  {
+    "id": "alternative-format-relation-code",
+    "title": "Same book in another format, relation code 06",
+    "source": {
+      "kind": "record",
+      "product": "preorder_book"
+    }
+  },
+  {
+    "id": "series-part-in-product-level-element",
+    "title": "Series number in a product-level element of the collection",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "series-part-in-product-title",
+    "title": "Series number with the product's title",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "part-in-product-title-with-cycle-and-series",
+    "title": "One part number for the cycle and the series of the same name",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "part-in-product-title-with-cycle-and-two-series",
+    "title": "Part number with the product's title, a cycle and two series",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "part-in-product-title-with-cycle-and-other-series",
+    "title": "Part number with the product's title, a cycle and a series with another name",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "part-in-product-title-with-two-series",
+    "title": "Part number with the product's title, two series and no cycle",
+    "source": {
+      "kind": "record",
+      "product": "printed_book"
+    }
+  },
+  {
+    "id": "excerpt-link-without-id",
+    "title": "Excerpt link without an id",
+    "source": {
+      "kind": "record",
+      "product": "ebook"
+    }
+  },
+  {
+    "id": "example-mobi-as-e116",
+    "title": "Mobi marked with E116 instead of E127",
+    "source": {
+      "kind": "example",
+      "example": "pl_onix_ebook_with_files_example"
+    }
+  }
+]

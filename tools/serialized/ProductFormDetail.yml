@@ -21,6 +21,15 @@
     en: Mobipocket
     pl: Mobipocket
 
+# Kod, którym ONIX (lista 175) oznacza plik mobi. Elibri od początku używa do tego E127
+# (MOBIPOCKET) i tak go przechowuje - E116 to ten sam format pod poprawnym kodem.
+- !ruby/object:Elibri::ONIX::Dict::Release_3_0::ProductFormDetail
+  onix_code: 'E116'
+  const_name: AMAZON_KINDLE
+  name:
+    en: Amazon Kindle
+    pl: Amazon Kindle
+
 - !ruby/object:Elibri::ONIX::Dict::Release_3_0::ProductFormDetail
   onix_code: 'A103'
   const_name: MP3

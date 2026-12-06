@@ -1,0 +1,29 @@
+#!/usr/bin/env php
+<?php
+// Parser ONIX w kształcie wymaganym przez specyfikację https://github.com/elibri/onix-parser-spec:
+//   bin/onix-parse wiadomosc.xml      wypisuje sparsowaną wiadomość jako JSON
+// Zgodność ze specyfikacją sprawdza jej narzędzie: tools/check.py parser -- php bin/onix-parse
+
+require_once dirname(__FILE__) . '/../elibriPHP/elibriDict.php';
+require_once dirname(__FILE__) . '/../elibriPHP/elibriDefinitions.php';
+require_once dirname(__FILE__) . '/../elibriPHP/elibriOnix.php';
+
+if ($argc != 2) {
+  fwrite(STDERR, "użycie: onix-parse PLIK.xml\n");
+  exit(2);
+}
+
+$source = @file_get_contents($argv[1]);
+if ($source === false) {
+  fwrite(STDERR, "nie można odczytać pliku {$argv[1]}\n");
+  exit(1);
+}
+
+libxml_use_internal_errors(true);
+$document = new DOMDocument();
+if (!$document->loadXML($source)) {
+  fwrite(STDERR, "{$argv[1]} nie jest poprawnym XML-em\n");
+  exit(1);
+}
+
+echo ElibriOnixMessage::parse($source)->to_spec_json(), "\n";

@@ -1,0 +1,301 @@
+{
+  "id": "ai-voice-male-with-name",
+  "title": "Male AI voice with a name",
+  "description": "The narrator is a male synthesised voice (UnnamedPersons 05) with its name in AlternativeName (NameType 07).",
+  "source": {
+    "kind": "record",
+    "product": "audiobook",
+    "record_references": [
+      "aa75fe82683a9cdb4b12"
+    ]
+  },
+  "message": {
+    "release": "3.1",
+    "header": {
+      "sent_date_time": "20261019",
+      "sender": {
+        "sender_name": "Elibri sp. z o. o."
+      }
+    },
+    "products": [
+      {
+        "record_reference": "aa75fe82683a9cdb4b12",
+        "notification_type": "03",
+        "deletion_text": null,
+        "isbn13": "9788368783315",
+        "ean": null,
+        "doi": null,
+        "proprietary_identifiers": {},
+        "product_composition": "00",
+        "onix_product_form": "AJ",
+        "product_form": "AJ",
+        "product_form_name": "AUDIO_DOWNLOADABLE_FILE",
+        "product_form_details": [
+          "A103"
+        ],
+        "cover_type": null,
+        "finishings": [],
+        "finishing_names": [],
+        "finishing_name_descriptions": [],
+        "product_packaging": null,
+        "product_packaging_name": null,
+        "product_packaging_name_description": null,
+        "digital_formats": [],
+        "technical_protections": [
+          "WATERMARK"
+        ],
+        "epub_license": null,
+        "number_of_pieces": null,
+        "players_number_from": null,
+        "players_number_to": null,
+        "playing_time_from": null,
+        "playing_time_to": null,
+        "carries_ce_logo": false,
+        "carries_unsuitable_for_children_below_3_logo": false,
+        "carries_en71_logo": false,
+        "minimum_age_warning": null,
+        "toy_safety_warning": null,
+        "declaration_of_conformity_url": null,
+        "height": null,
+        "width": null,
+        "thickness": null,
+        "weight": null,
+        "map_scale": null,
+        "country_of_manufacture": null,
+        "cn_code": null,
+        "series": [
+          {
+            "name": "Cukierku, Ty łobuzie",
+            "number_within_series": "1"
+          }
+        ],
+        "issn": null,
+        "issn_with_hyphens": null,
+        "title": "Cukierku, ty łobuzie! Superprodukcja",
+        "subtitle": null,
+        "collection_title": "Cukierku, Ty łobuzie",
+        "collection_part_number": "1",
+        "title_eng": null,
+        "original_title": null,
+        "contributors": [
+          {
+            "id": 514506,
+            "datestamp": "2026-09-24T15:22",
+            "number": 1,
+            "role": "A01",
+            "role_name": "AUTHOR",
+            "from_language": null,
+            "person_name": "Waldemar Cichoń",
+            "titles_before_names": null,
+            "names_before_key": "Waldemar",
+            "prefix_to_key": null,
+            "key_names": "Cichoń",
+            "names_after_key": null,
+            "biographical_note": null,
+            "unnamed_persons": null,
+            "various_persons": false,
+            "ai": false,
+            "ai_generated_voice": false,
+            "ai_voice_description": null,
+            "voice_name": null,
+            "isni": null,
+            "viaf": null,
+            "alternative_names": []
+          },
+          {
+            "id": 514510,
+            "datestamp": "2026-10-19T12:00",
+            "number": 2,
+            "role": "E07",
+            "role_name": "READ_BY",
+            "from_language": null,
+            "person_name": null,
+            "titles_before_names": null,
+            "names_before_key": null,
+            "prefix_to_key": null,
+            "key_names": null,
+            "names_after_key": null,
+            "biographical_note": null,
+            "unnamed_persons": "05",
+            "various_persons": false,
+            "ai": true,
+            "ai_generated_voice": true,
+            "ai_voice_description": "Głos syntetyzowany - męski",
+            "voice_name": "Marek",
+            "isni": null,
+            "viaf": null,
+            "alternative_names": []
+          }
+        ],
+        "no_contributor": false,
+        "edition_statement": null,
+        "edition_types": [],
+        "edition_type_names": [],
+        "edition_type_descriptions": [],
+        "languages": [
+          {
+            "role": "01",
+            "role_name": "LANGUAGE_OF_TEXT",
+            "code": "pol",
+            "language": "polski"
+          }
+        ],
+        "number_of_pages": null,
+        "duration": 59,
+        "number_of_characters": null,
+        "number_of_illustrations": null,
+        "thema_subjects": [
+          {
+            "code": "YF",
+            "heading_texts": [
+              "Publikacje dla dzieci i młodzieży, edukacja / Literatura dla dzieci i młodzieży"
+            ]
+          },
+          {
+            "code": "YP",
+            "heading_texts": [
+              "Publikacje dla dzieci i młodzieży, edukacja / Materiały edukacyjne"
+            ]
+          },
+          {
+            "code": "5AG",
+            "heading_texts": [
+              "Kwalifikatory grup docelowych i okolicznościowe / Wiek / poziom grupy docelowej / Od ok. 6 lat"
+            ]
+          }
+        ],
+        "thema_version": "1.6",
+        "publisher_categories": [],
+        "keywords": [
+          "przygoda",
+          "kot",
+          "rodzina"
+        ],
+        "names_as_subject": [],
+        "reading_age_from": null,
+        "reading_age_to": null,
+        "table_of_contents": null,
+        "description": {
+          "id": 318717,
+          "datestamp": "2026-09-24T15:22",
+          "text": "<p><strong>Wesoły i sprytny kotek Cukierek wywraca życie rodziny Marcela do góry nogami!</strong></p>\n<p>Ten mały, pręgowany dachowiec jest słodki, uroczy i… absolutnie nieprzewidywalny. Wszyscy go kochają, choć potrafi doprowadzić domowników do szaleństwa.</p>\n<p>Wszystko zaczyna się niewinnie. Pewnego dnia Marcel i jego rodzice przygarniają kotka. Spośród całego kociego rodzeństwa Marcel wybiera największego psotnika. Gdy Cukierek przekracza próg domu, rozpoczyna się prawdziwa kocia komedia. Ucieczki, pojedynki ze szczotką, wyprawa na trening hokeja, udawanie choroby, walka ze swetrem z angory, dekorowanie choinki, a nawet podróż zdalnie sterowaną ciężarówką.</p>\n<p>Każdy dzień z Cukierkiem to nowa przygoda!</p>\n<p>To pełne humoru <strong>słuchowisko z muzyczną oprawą</strong>, które ożywia kocie psoty i sprawia, że historia Cukierka staje się jeszcze bardziej dynamiczna i zabawna.</p>\n<p>Jedna z najpogodniejszych szkolnych lektur (wpisana do kanonu lektur dla klas I-III), uwielbiana zarówno przez dzieci, jak i dorosłych!</p>\n<p><strong>Obsada:</strong></p>\n<p>Kot Cukierek – Janusz Zadura</p>\n<p></p>\n<p><strong>W pozostałych rolach:</strong></p>\n<p>Tata Marcela – Maciej Więckowski</p>\n<p>Mama Marcela – Diana Giurow</p>\n<p>Marcel – Krzysztof Zatryb</p>\n<p>Weterynarz – Adam Bauman</p>\n<p>Pani Lusia – Izabela Perez</p>\n<p>Dzieci – Jagoda Mikulska</p>\n<p>Pies Toffi / Trener – Stanisław Mroz</p>\n<p>Dzieci – Alicja Biernat</p>\n<p><strong>Muzyka:</strong> Przemysław Bawół</p>\n<p><strong>Reżyseria:</strong> Krzysztof Zatryb</p>\n<p><strong>Realizacja:</strong> Studio Fonoryt</p>",
+          "text_eng": null
+        },
+        "short_description": null,
+        "short_collection_description": null,
+        "list_of_contents": null,
+        "open_access_statement": null,
+        "excerpts": [],
+        "supporting_resources": [],
+        "front_cover": {
+          "id": 479051,
+          "datestamp": "2026-09-24T13:27",
+          "link": "https://www.elibri.com.pl/attachments/aa75fe82683a9cdb4b12/cover-32828d5a315e0fb2092560957ca315dd/original.jpg",
+          "md5": "32828d5a315e0fb2092560957ca315dd",
+          "file_size": 267536
+        },
+        "preview_exists": false,
+        "excerpt_infos": [
+          {
+            "id": 366213,
+            "file_type": "mp3_excerpt",
+            "file_size": 5128348,
+            "md5": "f148f206417140358b807aaa0db7be6f",
+            "link": "https://www.elibri.com.pl/excerpt/366213/f148f206417140358b807aaa0db7be6f/cukierku-ty-lobuzie-superprodukcja-fragment.mp3",
+            "updated_at": "2026-09-24T13:29:00Z"
+          }
+        ],
+        "imprint_name": "Aleksandria",
+        "imprint_id": 905,
+        "publisher_name": "Aleksandria",
+        "publisher_id": 412,
+        "publisher_website": null,
+        "city_of_publication": "Katowice",
+        "safety_contact": {
+          "company_name": "Aleksandria Media sp. z o.o.",
+          "phone": "+48600262100",
+          "email": "biuro@aleksandria.net.pl",
+          "street": "al. Wojciecha Korfantego 138",
+          "city": "Katowice",
+          "postal_code": "40-156",
+          "country_code": "PL"
+        },
+        "publishing_status": "04",
+        "current_state": "published",
+        "publishing_date": {
+          "format": "00",
+          "format_name": "YYYYMMDD",
+          "date": "20261005",
+          "parsed": [
+            "2026",
+            "10",
+            "05"
+          ]
+        },
+        "premiere": "2026-10-05",
+        "distribution_start": null,
+        "licence_limited_to": null,
+        "unlimited_licence": true,
+        "sales_restrictions": false,
+        "sales_restrictions_info": null,
+        "territory_countries": [],
+        "territory_regions": [
+          "WORLD"
+        ],
+        "sale_restricted_to_poland": false,
+        "alternative_format_record_references": [],
+        "file_infos": [
+          {
+            "id": 366212,
+            "file_type": "mp3_in_zip",
+            "file_size": 71493424,
+            "md5": "d8934d2769f53f5d03f091db04378150",
+            "updated_at": "2026-09-24T13:28:00Z"
+          }
+        ],
+        "supply_details": [
+          {
+            "supplier": {
+              "role": "01",
+              "role_name": "PUB_TO_RET",
+              "role_description": "sprzedaż wydawnictwa do detalu",
+              "vat_id": "PL6343007335",
+              "name": "Aleksandria",
+              "website": null
+            },
+            "product_availability": "20",
+            "product_availability_name": "AVAILABLE",
+            "supplier_own_coding": null,
+            "on_hand": null,
+            "proximity": null,
+            "proximity_name": null,
+            "pack_quantity": null,
+            "unpriced_item_type": null,
+            "prices": [
+              {
+                "type": "02",
+                "type_name": "RRP_WITH_TAX",
+                "qualifier": "05",
+                "amount": 39.9,
+                "tax_type": "01",
+                "vat": 5,
+                "currency_code": "PLN",
+                "printed_on_product": null,
+                "printed_on_product_name": null,
+                "position_on_product": null,
+                "price_date_type": null,
+                "price_date_value": null
+              }
+            ]
+          }
+        ],
+        "vat": 5,
+        "future_price_from": null,
+        "future_cover_price": null,
+        "current_price_until": null,
+        "cover_price": 39.9,
+        "additional_trade_information": null
+      }
+    ]
+  }
+}

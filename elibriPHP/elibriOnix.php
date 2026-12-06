@@ -6,7 +6,141 @@
 //! @}
 
 
-//! Klasa pomocnicza abstrahująca dostęp do struktur xml-a
+//! @brief Odczyt XML-a według reguł specyfikacji parsera ONIX (https://github.com/elibri/onix-parser-spec)
+//! Elementy są rozpoznawane po nazwie lokalnej (bez przestrzeni nazw), każdy krok ścieżki to bezpośrednie dziecko,
+//! a gdy do ścieżki pasuje kilka elementów, liczy się pierwszy. Wartość tekstowa jest pozbawiona białych znaków XML na obu końcach.
+//! @ingroup private
+class ElibriXml {
+
+  //! białe znaki XML-a: spacja, tabulator, CR, LF
+  const WHITESPACE = " \t\r\n";
+
+  //! wszystkie elementy osiągalne ścieżką, np. "SalesRights/Territory/CountriesIncluded"
+  public static function nodes($node, $path) {
+    $nodes = $node ? array($node) : array();
+    foreach (explode("/", $path) as $name) {
+      $children = array();
+      foreach ($nodes as $parent) {
+        foreach ($parent->childNodes as $child) {
+          if ($child->nodeType === XML_ELEMENT_NODE && $child->localName === $name) $children[] = $child;
+        }
+      }
+      $nodes = $children;
+    }
+    return $nodes;
+  }
+
+  //! pierwszy element osiągalny ścieżką albo NULL
+  public static function node($node, $path) {
+    $nodes = self::nodes($node, $path);
+    return count($nodes) > 0 ? $nodes[0] : NULL;
+  }
+
+  //! wartość tekstowa elementu
+  public static function text($node) {
+    return trim($node->textContent, self::WHITESPACE);
+  }
+
+  //! wartość tekstowa pierwszego elementu osiągalnego ścieżką: NULL, gdy elementu nie ma, "" gdy jest pusty
+  public static function value($node, $path) {
+    $found = self::node($node, $path);
+    return $found ? self::text($found) : NULL;
+  }
+
+  //! wartości tekstowe wszystkich elementów osiągalnych ścieżką
+  public static function values($node, $path) {
+    return array_map(array('ElibriXml', 'text'), self::nodes($node, $path));
+  }
+
+  //! pierwszy element osiągalny ścieżką, którego dziecko $key ma wartość $value, np. Measure z MeasureType 01
+  public static function select($node, $path, $key, $value) {
+    foreach (self::nodes($node, $path) as $found) {
+      if (self::value($found, $key) === $value) return $found;
+    }
+    return NULL;
+  }
+
+  //! wartość dziecka $field elementu wybranego przez select()
+  public static function selectValue($node, $path, $key, $value, $field) {
+    return self::value(self::select($node, $path, $key, $value), $field);
+  }
+
+  //! wartość atrybutu albo NULL, gdy atrybutu nie ma
+  public static function attribute($node, $name) {
+    return ($node && $node->hasAttribute($name)) ? $node->getAttribute($name) : NULL;
+  }
+
+  //! liczba zapisana w tekście - int albo float; NULL, gdy tekst nie jest liczbą
+  public static function number($text) {
+    if (is_int($text) || is_float($text)) return $text;
+    if (!is_string($text)) return NULL;
+    if (preg_match('/^[+-]?[0-9]+$/', $text)) return intval($text);
+    return is_numeric($text) ? floatval($text) : NULL;
+  }
+}
+
+//! Formatowanie wartości w wyniku zgodnym ze specyfikacją parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+//! @ingroup private
+class ElibriSpec {
+
+  //! nazwa stałej dla kodu w słowniku $dict (np. 'ProductFormCode'), NULL jeśli słownik nie zna kodu
+  public static function name($dict, $code) {
+    $atom = self::atom($dict, $code);
+    return $atom ? $atom->const_name : NULL;
+  }
+
+  //! polski opis kodu w słowniku $dict, NULL jeśli słownik nie zna kodu
+  public static function description($dict, $code) {
+    $atom = self::atom($dict, $code);
+    return $atom ? $atom->name["pl"] : NULL;
+  }
+
+  //! data jako YYYY-MM-DD
+  public static function date($date) {
+    return ($date instanceof DateTime) ? $date->format('Y-m-d') : NULL;
+  }
+
+  //! atrybut datestamp jako YYYY-MM-DDTHH:MM (czas lokalny nadawcy)
+  public static function datestamp($date) {
+    return ($date instanceof DateTime) ? $date->format('Y-m-d\TH:i') : NULL;
+  }
+
+  //! data ostatniej zmiany pliku jako YYYY-MM-DDTHH:MM:00Z
+  public static function fileDate($date) {
+    if (!($date instanceof DateTime)) return NULL;
+    $utc = clone $date;
+    $utc->setTimezone(new DateTimeZone("UTC"));
+    return $utc->format('Y-m-d\TH:i:00\Z');
+  }
+
+  //! id i datestamp obiektu z atrybutów sourcename i datestamp
+  public static function annotation($object) {
+    return array("id" => ElibriXml::number($object->id), "datestamp" => self::datestamp($object->datestamp));
+  }
+
+  //! wynik to_spec_array() obiektu albo NULL
+  public static function optional($object) {
+    return $object ? $object->to_spec_array() : NULL;
+  }
+
+  //! wyniki to_spec_array() listy obiektów
+  public static function all($objects) {
+    $result = array();
+    foreach ($objects as $object) $result[] = $object->to_spec_array();
+    return $result;
+  }
+
+  //! pozycja słownika $dict (ElibriDictAtom) dla dokładnie tego kodu, NULL jeśli słownik go nie zna
+  public static function atom($dict, $code) {
+    if ($code === NULL) return NULL;
+    $class = "ElibriDict" . $dict;
+    $atom = $class::byCode($code);
+    //byCode porównuje kody luźno ("1" == "01"), specyfikacja wymaga dokładnego kodu
+    return ($atom && $atom->onix_code === (string) $code) ? $atom : NULL;
+  }
+}
+
+//! Klasa pomocnicza abstrahująca dostęp do struktur xml-a - szuka także wśród dalszych potomków, patrz ElibriXml
 //! @ingroup private
 class FirstNodeValue {
 
@@ -56,13 +190,19 @@ class ElibriSafetyContact {
   public $country_code;
 
   function __construct($xml_fragment) {
-    $this->company_name = FirstNodeValue::get($xml_fragment, "ProductContactName");
-    $this->phone = FirstNodeValue::get($xml_fragment, "TelephoneNumber");
-    $this->email = FirstNodeValue::get($xml_fragment, "EmailAddress");
-    $this->street = FirstNodeValue::get($xml_fragment, "StreetAddress");
-    $this->city = FirstNodeValue::get($xml_fragment, "LocationName");
-    $this->postal_code = FirstNodeValue::get($xml_fragment, "PostalCode");
-    $this->country_code = FirstNodeValue::get($xml_fragment, "CountryCode");
+    $this->company_name = ElibriXml::value($xml_fragment, "ProductContactName");
+    $this->phone = ElibriXml::value($xml_fragment, "TelephoneNumber");
+    $this->email = ElibriXml::value($xml_fragment, "EmailAddress");
+    $this->street = ElibriXml::value($xml_fragment, "StreetAddress");
+    $this->city = ElibriXml::value($xml_fragment, "LocationName");
+    $this->postal_code = ElibriXml::value($xml_fragment, "PostalCode");
+    $this->country_code = ElibriXml::value($xml_fragment, "CountryCode");
+  }
+
+  //! Dane w kształcie opisanym w specyfikacji parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+  function to_spec_array() {
+    return array("company_name" => $this->company_name, "phone" => $this->phone, "email" => $this->email, "street" => $this->street,
+                 "city" => $this->city, "postal_code" => $this->postal_code, "country_code" => $this->country_code);
   }
 }
 
@@ -71,6 +211,20 @@ class ElibriSafetyContact {
 class ElibriDate {
   public static function create($date) {
     return new DateTime($date, new DateTimeZone("Europe/Warsaw"));
+  }
+
+  //! data ONIX-a (YYYYMMDD...) jako DateTime; NULL, gdy tekst nie zaczyna się od poprawnej daty
+  public static function fromOnix($date) {
+    if (!is_string($date) || !preg_match('/^([0-9]{4})([0-9]{2})([0-9]{2})/', $date, $m)) return NULL;
+    if (!checkdate(intval($m[2]), intval($m[3]), intval($m[1]))) return NULL;
+    return self::create($m[1] . "-" . $m[2] . "-" . $m[3]);
+  }
+
+  //! data i czas ONIX-a (YYYYMMDDTHHMM...) jako DateTime w strefie $timezone; NULL, gdy tekst ma inną postać
+  public static function timestampFromOnix($date, $timezone = "Europe/Warsaw") {
+    if (!is_string($date) || !preg_match('/^([0-9]{4})([0-9]{2})([0-9]{2})T([0-9]{2})([0-9]{2})/', $date, $m)) return NULL;
+    if (!checkdate(intval($m[2]), intval($m[3]), intval($m[1])) || intval($m[4]) > 23 || intval($m[5]) > 59) return NULL;
+    return new DateTime($m[1] . "-" . $m[2] . "-" . $m[3] . " " . $m[4] . ":" . $m[5], new DateTimeZone($timezone));
   }
 }
 
@@ -122,8 +276,11 @@ class ElibriOnixMessage {
   //! Lista zwróconych produktów - ElibriProduct
   public $products = array();
 
-  //! Nagłówek wiadomości - ElibriHeader
+  //! Nagłówek wiadomości - ElibriHeader, NULL jeśli wiadomość nie ma nagłówka
   public $header;
+
+  //! Wersja ONIX-a z atrybutu release elementu ONIXMessage, np. '3.1'
+  public $release;
 
   //! @brief parsuje wiadomość ONIX
   //! @param String $source wiadomość ONIX
@@ -134,16 +291,41 @@ class ElibriOnixMessage {
 
     $message = new ElibriOnixMessage();
 
-    $xheader = $doc->getElementsByTagName("Header");
-    if ($xheader->length == 1) {
+    $root = $doc->documentElement;
+    if (!$root) {
+      return $message;
+    }
+    $message->release = ElibriXml::attribute($root, "release");
+
+    $xheader = ElibriXml::node($root, "Header");
+    if ($xheader) {
       $message->header = new ElibriHeader($xheader);
     }
 
-    foreach ($doc->getElementsByTagName("Product") as $xml_fragment) {
+    foreach (ElibriXml::nodes($root, "Product") as $xml_fragment) {
       $message->products[] = new ElibriProduct($xml_fragment);
     }
 
     return $message;
+  }
+
+  //! @brief Wiadomość w kształcie opisanym w specyfikacji parsera ONIX (https://github.com/elibri/onix-parser-spec)
+  //! Tablica ma dokładnie te pola i typy, które opisuje specyfikacja (liczby jako liczby, daty jako napisy, kody jako napisy),
+  //! niezależnie od typów pól obiektów tej biblioteki. Po zakodowaniu funkcją json_encode (patrz to_spec_json()) wynik
+  //! jest identyczny z plikami expected.json specyfikacji.
+  //! @return Array z kluczami release, header i products
+  public function to_spec_array() {
+    return array(
+      "release" => $this->release,
+      "header" => ElibriSpec::optional($this->header),
+      "products" => ElibriSpec::all($this->products),
+    );
+  }
+
+  //! @brief Wiadomość jako JSON zgodny ze specyfikacją parsera ONIX - patrz to_spec_array()
+  //! @return String
+  public function to_spec_json() {
+    return json_encode($this->to_spec_array(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
   }
 
 }
@@ -286,14 +468,11 @@ class ElibriAnnotatedObject {
 
   function __construct($xml_fragment) {
     if ($xml_fragment->getAttribute("sourcename")) {
-      $source_and_id = explode(":", $xml_fragment->getAttribute("sourcename"));
-      $this->id = $source_and_id[1];
+      $source_and_id = explode(":", $xml_fragment->getAttribute("sourcename"), 2);
+      if (count($source_and_id) == 2) $this->id = $source_and_id[1];
     }
     $this->datestamp_before_type_cast = $xml_fragment->getAttribute("datestamp");
-    if ($this->datestamp_before_type_cast) {
-      $d = $this->datestamp_before_type_cast;
-      $this->datestamp = ElibriDate::create(substr($d, 0, 4) . "-" . substr($d, 4, 2) . "-" . substr($d, 6, 2) . " " . substr($d, 9, 2) . ":" . substr($d, 11, 2));
-    }
+    $this->datestamp = ElibriDate::timestampFromOnix($this->datestamp_before_type_cast);
   }
 
 }
@@ -301,8 +480,11 @@ class ElibriAnnotatedObject {
 //! Reprezentacja produktu
 class ElibriProduct {
 
-  //! fizyczna forma produktu (kod ONIX) - patrz ElibriDictProductFormCode
+  //! fizyczna forma produktu (kod ONIX) - patrz ElibriDictProductFormCode. Każda książka drukowana ma tu kod 'BA', patrz $onix_product_form
   public $product_form;
+
+  //! fizyczna forma produktu dokładnie tak, jak w ONIX-ie, np. 'BB' (twarda oprawa) albo 'BC' (miękka oprawa)
+  public $onix_product_form;
 
   //! fizyczna forma produktu jako String, np. 'BOOK' - patrz ElibriDictProductFormCode
   public $product_form_name;
@@ -330,6 +512,9 @@ class ElibriProduct {
 
   //! ISBN13 produktu (depracated, wartość identyczna z polem isbn13)
   public $isbn13_with_hyphens;
+
+  //! DOI produktu, NULL jeżeli nie istnieje
+  public $doi;
 
   //! ISSN produktu (bez myślników), NULL jeżeli nie istnieje
   public $issn;
@@ -371,6 +556,12 @@ class ElibriProduct {
   //! czas trwania nagrania - jeśli jest to audiobook, w minutach
   public $duration;
 
+  //! liczba znaków tekstu (objętość w znakach), jako liczba
+  public $number_of_characters;
+
+  //! skala mapy, np. 75000 dla skali 1:75 000
+  public $map_scale;
+
   //! wielkość pliku - w megabajtach
   public $file_size;
 
@@ -380,6 +571,9 @@ class ElibriProduct {
   //! numeryczne ID wydawnictwa w bazie Elibri
   public $publisher_id;
 
+  //! adres strony www wydawnictwa
+  public $publisher_website;
+
   //! miasto publikacji
   public $city_of_publication;
 
@@ -387,6 +581,9 @@ class ElibriProduct {
   //! jeśli to pole jest uzupełnione, to proszę tą właśnie nazwę pokazywać jako
   //! nazwę wydawnictwa klientowi końcowemu
   public $imprint_name;
+
+  //! numeryczne ID imprintu w bazie Elibri
+  public $imprint_id;
 
   //! zalecany minimalny wiek czytelnika
   public $reading_age_from;
@@ -403,13 +600,24 @@ class ElibriProduct {
   //! Krótki opis, instanca ElibriTextContent
   public $short_description;
 
+  //! Opis serii albo cyklu, instancja ElibriTextContent
+  public $short_collection_description;
+
+  //! Zawartość produktu (np. elementy gry planszowej), instancja ElibriTextContent
+  public $list_of_contents;
+
+  //! Informacja o otwartym dostępie (open access), instancja ElibriTextContent
+  public $open_access_statement;
+
   //! Lista recenzji - lista instancji ElibriTextContent
   public $reviews = array();
 
   //! Lista fragmentów - lista instancji ElibriTextContent
   public $excerpts = array();
 
-  //! Lista serii, do których należy produkt, lista dwuelementowych list, gdzie pierwszy element jest nazwą serii, a drugi element numerem w serii (opcjonalnie)
+  //! @brief Lista serii, do których należy produkt, lista dwuelementowych list, gdzie pierwszy element jest nazwą serii, a drugi element numerem w serii (opcjonalnie)
+  //! Seria to kolekcja wydawnicza (element Collection), np. lektury szkolne. Numer w serii jest odczytywany także wtedy, gdy ONIX zapisuje go
+  //! przy tytule produktu, a nie przy nazwie serii.
   public $series = array();
 
   //! Lista nazwa serii
@@ -424,10 +632,17 @@ class ElibriProduct {
   //! Podtytuł książki
   public $subtitle;
 
-  //! Tytuł produktu na poziomie kolekcji
+  //! Tytuł w języku angielskim, jeśli wydawca podał go obok tytułu właściwego
+  public $title_eng;
+
+  //! Nazwa cyklu, czyli zbioru powiązanych tomów - cykl jest częścią tytułu (poziom kolekcji w tytule produktu)
   public $collection_title;
 
-  //! Numer na poziomie kolekcji
+  //! Numer tomu w cyklu, jako string. Jest odczytywany także wtedy, gdy ONIX zapisuje go przy tytule produktu, a nie przy nazwie cyklu
+  public $collection_part_number;
+
+  /** Numer tomu w cyklu
+   *  @deprecated użyj $collection_part_number - pole o tej samej wartości */
   public $collection_part;
 
   //! Pełen tytuł tytułu
@@ -471,16 +686,26 @@ class ElibriProduct {
   //! Uszlachetnienia jako stringi, np. array('DECORATED_PAGE_EDGES', 'RIBBON_MARKER')
   public $finishing_names = array();
 
+  //! Uszlachetnienia opisowo, po polsku - patrz ElibriDictFinishing
+  public $finishing_name_descriptions = array();
+
   //! Opakowanie produktu (kod ONIX), np. etui - patrz ElibriDictProductPackaging, NULL jeśli produkt nie jest opakowany
   public $product_packaging;
 
   //! Opakowanie produktu jako string, np. 'SLIP_CASED'
   public $product_packaging_name;
 
+  //! Opakowanie produktu opisowo, po polsku - patrz ElibriDictProductPackaging
+  public $product_packaging_name_description;
+
   //! cena okładkowa
   public $cover_price;
 
-  //! do kiedy będzie obowiązywać dotychczasowa cena
+  //! do kiedy będzie obowiązywać dotychczasowa cena - instancja DateTime
+  public $current_price_until;
+
+  /** do kiedy będzie obowiązywać dotychczasowa cena
+   *  @deprecated użyj $current_price_until - pole o tej samej wartości, bez literówki w nazwie */
   public $currrent_price_until;
 
   //! przyszła, zapowiedziana cena okładkowa
@@ -531,6 +756,9 @@ class ElibriProduct {
   //! Produkty o identycznej treści, ale innej formie fizycznej (lista instancji ElibriRelatedProduct)
   public $related_products = array();
 
+  //! RecordReference tej samej książki w innych formatach (e-book, audiobook, książka drukowana)
+  public $alternative_format_record_references = array();
+
   //! Informacja o dostępności produktów w sieci dystrybucji (lista instancji ElibriSupplyDetail)
   public $supply_details = array();
 
@@ -539,6 +767,9 @@ class ElibriProduct {
 
   //! Lista twórców związanych z książką - lista instancji ElibriContributor
   public $contributors = array();
+
+  //! true, jeśli wydawca zaznaczył, że produkt nie ma twórców (element NoContributor)
+  public $no_contributor = False;
 
   //! Lista języków, w jakich napisana jest książka, lista instancji ElibriLanguage
   public $languages = array();
@@ -551,6 +782,12 @@ class ElibriProduct {
 
   //! Lista kategorii Thema, do których należy produkt - lista instacji ElibriSubject
   public $thema_subjects = array();
+
+  //! Wersja klasyfikacji Thema, np. '1.6'
+  public $thema_version;
+
+  //! Lista kategorii wydawcy, do których należy produkt - lista instancji ElibriSubject
+  public $publisher_categories = array();
 
   //! Osoby i organizacje będące tematem książki - lista instancji ElibriNameAsSubject
   public $names_as_subject = array();
@@ -567,7 +804,8 @@ class ElibriProduct {
   //! kod ONIX-a, patrz $current_state
   public $publishing_status;
 
-  //! Tablica identyfikatorów produktów w hurtowniach, w postaci tabeli asociacyjnej nazwa hurtowni => identyfikator
+  //! Tablica identyfikatorów produktów w hurtowniach, w postaci tabeli asociacyjnej nazwa hurtowni => identyfikator.
+  //! Identyfikatory produktów powiązanych są w $related_products i $alternative_format_record_references
   public $proprietary_identifiers = array();
 
   //! Czy produkt jest sprzedawany na  wyłączność w jeden sieci na jakiś czas? true albo false
@@ -597,11 +835,20 @@ class ElibriProduct {
   //! Data końca licencji na sprzedaż, jako instancja DateTime, (tylko produkty elektroniczne, jeśli $unlimited_licence jest False)
   public $licence_limited_to;
 
+  //! Data, od której produkt można sprzedawać (początek dystrybucji), jako instancja DateTime
+  public $distribution_start;
+
   //! Dostępne formaty elektronicznych produktów (lista z wyborem wartości: MOBI, EPUB, PDF, MP3)
   public $digital_formats;
 
-  //! Sposób zabezpieczenia pliku (tylko elektroniczne produktu). Możliwe wartości: WATERMARK, DRM, NONE
+  //! Pierwszy sposób zabezpieczenia pliku (tylko elektroniczne produktu), np. WATERMARK - patrz $technical_protections
   public $technical_protection;
+
+  //! Wszystkie sposoby zabezpieczenia pliku, np. array('WATERMARK', 'LCP') - patrz ElibriDictEpubTechnicalProtection
+  public $technical_protections = array();
+
+  //! Licencja, na której udostępniony jest produkt (np. Creative Commons) - instancja ElibriEpubLicense albo NULL
+  public $epub_license;
 
   //! Czy istnieje informacja o możliwości udostępnienia fragmentu książki (tylko produkty elektroniczne - flaga bool)
   public $excerpt_info;
@@ -649,6 +896,9 @@ class ElibriProduct {
   //! Lista identyfikatorów - patrz pola $ean, $isbn, $proprietary_identifiers
   private $identifiers = array();
 
+  //! Wymiary i waga dokładnie tak, jak w ONIX-ie (np. 90.5) - pola $height, $width, $thickness i $weight są zaokrąglone w dół
+  private $exact_measurements = array();
+
   //! Tytuły produktu - lista instancji ElibriTitleDetail
   private $title_details = array();
 
@@ -661,79 +911,78 @@ class ElibriProduct {
   //! Lista wszystkich tekstów towarzyszących produktowi - patrz  $table_of_contents, $description, $short_description, $reviews, $excerpts
   private $text_contents = array();
 
+  //! @brief kody ProductRelationCode oznaczające tę samą książkę w innym formacie
+  //! Elibri wysyła '24', ONIX przewiduje dla tej relacji '06' (alternative format) - oba kody są traktowane tak samo
+  private static $alternative_format_relation_codes = array("06", "24");
+
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->record_reference = FirstNodeValue::get($xml_fragment, "RecordReference");
-    $this->notification_type = FirstNodeValue::get($xml_fragment, "NotificationType");
-    $this->deletion_text = FirstNodeValue::get($xml_fragment, "DeletionText");
+    $this->record_reference = ElibriXml::value($xml_fragment, "RecordReference");
+    $this->notification_type = ElibriXml::value($xml_fragment, "NotificationType");
+    $this->deletion_text = ElibriXml::value($xml_fragment, "DeletionText");
 
-    $this->city_of_publication = FirstNodeValue::get($xml_fragment, "CityOfPublication");
-
-    //product identifiers
-    foreach ($xml_fragment->getElementsByTagName("ProductIdentifier") as $product_identifier_element) {
+    //product identifiers - tylko identyfikatory samego produktu, bez identyfikatorów produktów powiązanych
+    foreach (ElibriXml::nodes($xml_fragment, "ProductIdentifier") as $product_identifier_element) {
       $pid = new ElibriProductIdentifier($product_identifier_element);
       $this->identifiers[] = $pid;
       if ($pid->proprietary) {
-        $this->proprietary_identifiers[$pid->type_name] = $pid->value;
-      } else {
-        $this->{strtolower($pid->identifier_type)} = $pid->value; //ean, isbn13
+        $this->proprietary_identifiers[(string) $pid->type_name] = $pid->value;
+      } else if ($pid->identifier_type) {
+        $field = strtolower($pid->identifier_type); //ean, isbn13, doi
+        if ($this->$field === NULL) {
+          $this->$field = $pid->value;
+        }
       }
     }
 
     $this->isbn13_with_hyphens = $this->isbn13;
 
     //descriptive detail
-    if ($xml_fragment->getElementsByTagName("DescriptiveDetail")->length > 0) {
-      $this->parseDescriptiveDetail($xml_fragment->getElementsByTagName("DescriptiveDetail")->item(0));
+    $descriptive_detail = ElibriXml::node($xml_fragment, "DescriptiveDetail");
+    if ($descriptive_detail) {
+      $this->parseDescriptiveDetail($descriptive_detail);
     }
 
     //collateral
-    if ($xml_fragment->getElementsByTagName("CollateralDetail")->length > 0) {
-      $this->parseCollateralDetail($xml_fragment->getElementsByTagName("CollateralDetail")->item(0));
+    $collateral_detail = ElibriXml::node($xml_fragment, "CollateralDetail");
+    if ($collateral_detail) {
+      $this->parseCollateralDetail($collateral_detail);
     }
 
     //publishing detail
-    if ($xml_fragment->getElementsByTagName("PublishingDetail")->length > 0) {
-      $this->parsePublishingDetail($xml_fragment->getElementsByTagName("PublishingDetail")->item(0));
+    $publishing_detail = ElibriXml::node($xml_fragment, "PublishingDetail");
+    if ($publishing_detail) {
+      $this->parsePublishingDetail($publishing_detail);
     }
 
-    //related material
-    if ($xml_fragment->getElementsByTagName("RelatedMaterial")->length>0) {
-      $xrelated = $xml_fragment->getElementsByTagName("RelatedMaterial")->item(0);
-
-      //related material products
-      foreach ($xrelated->getElementsByTagName("RelatedProduct") as $xrelated) {
-        $this->related_products[] = new ElibriRelatedProduct($xrelated);
+    //related material products
+    foreach (ElibriXml::nodes($xml_fragment, "RelatedMaterial/RelatedProduct") as $xrelated) {
+      $related = new ElibriRelatedProduct($xrelated);
+      $this->related_products[] = $related;
+      if (in_array($related->relation_code, self::$alternative_format_relation_codes, true)) {
+        foreach ($related->identifiers as $identifier) {
+          if ($identifier->proprietary) {
+            $this->alternative_format_record_references[] = $identifier->value;
+          }
+        }
       }
     }
 
     $this->computeState();
 
     //Supply detail
-    $xsupplys = $xml_fragment->getElementsByTagName("SupplyDetail");
-
-    //get price and VAT
-    //if ($xsupplys->length > 0) {
-    //  $xsupply = $xsupplys->item(0);
-    //  if ($xsupply->getElementsByTagName("Price")->length > 0) {
-    //    $price = $xsupply->getElementsByTagName("Price")->item(0);
-    //    if ($price->getElementsByTagName("PriceType")->item(0)
-    //
-    //  }
-    //}
-
-    foreach ($xsupplys as $xsupply) {
-      $supply = new ElibriSupplyDetail($xsupply);
-      $this->supply_details[] = $supply;
+    foreach (ElibriXml::nodes($xml_fragment, "ProductSupply/SupplyDetail") as $xsupply) {
+      $this->supply_details[] = new ElibriSupplyDetail($xsupply);
     }
 
     foreach ($this->supply_details as $supply) {
 
-      foreach($supply->prices as $price) {
-        if ($price->type_name ==  "RRP_WITH_TAX") {
+      foreach ($supply->prices as $price) {
+        if ($price->is_consumer_price()) {
 
           if ($price->price_date_type == ElibriDictPriceDateRole::UNTIL_DATE) {
             $this->cover_price = $price->amount;
+            $this->current_price_until = $price->price_date_value;
             $this->currrent_price_until = $price->price_date_value;
           } else if ($price->price_date_type == ElibriDictPriceDateRole::FROM_DATE) {
             $this->future_cover_price = $price->amount;
@@ -742,16 +991,16 @@ class ElibriProduct {
             $this->cover_price = $price->amount;
           }
 
-          $this->vat = $price->tax_rate_percent;
+          $this->vat = $price->vat;
         }
       }
 
-      if ($supply->supplier_own_coding) {
+      if ($supply->supplier_own_coding !== NULL) {
         $this->additional_trade_information = $supply->supplier_own_coding;
       }
     }
 
-    foreach ($xml_fragment->getElementsByTagName("BodyResource") as $node) {
+    foreach (ElibriXml::nodes($xml_fragment, "ProductionDetail/ProductionManifest/BodyManifest/BodyResource") as $node) {
       $file_info = new ElibriFileInfo($node);
       $this->file_infos[] = $file_info;
     }
@@ -760,211 +1009,242 @@ class ElibriProduct {
 
   private function parsePublishingDetail($publishing_node) {
 
-    if ($publishing_node->getElementsByTagName("Imprint")->length > 0) {
-      $imprint = new ElibriImprint($publishing_node->getElementsByTagName("Imprint")->item(0));
+    $ximprint = ElibriXml::node($publishing_node, "Imprint");
+    if ($ximprint) {
+      $imprint = new ElibriImprint($ximprint);
       $this->imprint_name = $imprint->name;
+      $this->imprint_id = $imprint->id;
     }
 
-    if ($publishing_node->getElementsByTagName("Publisher")->length > 0) {
-      $publisher = new ElibriPublisher($publishing_node->getElementsByTagName("Publisher")->item(0));
+    $xpublisher = ElibriXml::node($publishing_node, "Publisher");
+    if ($xpublisher) {
+      $publisher = new ElibriPublisher($xpublisher);
       $this->publisher_id = $publisher->id;
       $this->publisher = $publisher;
       $this->publisher_name = $publisher->name;
+      $this->publisher_website = $publisher->website;
     }
 
-    foreach ($publishing_node->getElementsByTagName("ProductContact") as $node) {
-      if ($node->getElementsByTagName("ProductContactRole")->item(0)->nodeValue == ElibriDictProductContactRole::PRODUCT_SAFETY_CONTACT) {
-        $this->safety_contact = new ElibriSafetyContact($node);
+    $this->city_of_publication = ElibriXml::value($publishing_node, "CityOfPublication");
+
+    $xcontact = ElibriXml::select($publishing_node, "ProductContact", "ProductContactRole", ElibriDictProductContactRole::PRODUCT_SAFETY_CONTACT);
+    if ($xcontact) {
+      $this->safety_contact = new ElibriSafetyContact($xcontact);
+    }
+
+    $this->publishing_status = ElibriXml::value($publishing_node, "PublishingStatus");
+
+    //publishing dates
+    $xdate = ElibriXml::select($publishing_node, "PublishingDate", "PublishingDateRole", ElibriDictPublishingDateRole::PUBLICATION_DATE);
+    if ($xdate) {
+      $this->publishing_date = new ElibriPublishingDate($xdate);
+      $this->parsed_publishing_date = $this->publishing_date->parsed;
+      if (count($this->parsed_publishing_date) == 3) {
+        $this->premiere = ElibriDate::fromOnix(implode("", $this->parsed_publishing_date));
       }
     }
 
-    $this->publishing_status = $publishing_node->getElementsByTagName("PublishingStatus")->item(0)->nodeValue;
+    $this->distribution_start = ElibriDate::fromOnix(
+      ElibriXml::selectValue($publishing_node, "PublishingDate", "PublishingDateRole", ElibriDictPublishingDateRole::PREORDER_EMBARGO_DATE, "Date"));
 
-    //publishing dates
-    foreach ($publishing_node->getElementsByTagName("PublishingDate") as $node) {
-       $role = FirstNodeValue::get($node, "PublishingDateRole");
-
-       if ($role == ElibriDictPublishingDateRole::PUBLICATION_DATE) {
-         $this->publishing_date = new ElibriPublishingDate($node);
-         $this->parsed_publishing_date = $this->publishing_date->parsed;
-         if (count($this->parsed_publishing_date) == 3) {
-            $this->premiere = ElibriDate::create($this->parsed_publishing_date[0] . "-" . $this->parsed_publishing_date[1] . "-" . $this->parsed_publishing_date[2]);
-         }
-       } else if ($role == ElibriDictPublishingDateRole::OUT_OF_PRINT_DATE) {
-         $this->licence_limited_to_before_type_cast = FirstNodeValue::get($node, "Date");
-         $this->parsed_licence_limited_to = ElibriPublishingDate::parseDate($this->licence_limited_to_before_type_cast, 'YYYYMMDD');
-         $this->licence_limited_to =  ElibriDate::create($this->parsed_licence_limited_to[0] . "-" .
-                                                   $this->parsed_licence_limited_to[1] . "-" . $this->parsed_licence_limited_to[2]);
-       }
-    }
-
+    $licence_limited_to = ElibriXml::selectValue($publishing_node, "PublishingDate", "PublishingDateRole", ElibriDictPublishingDateRole::OUT_OF_PRINT_DATE, "Date");
+    $this->licence_limited_to = ElibriDate::fromOnix($licence_limited_to);
     if ($this->licence_limited_to) {
+      $this->licence_limited_to_before_type_cast = $licence_limited_to;
+      $this->parsed_licence_limited_to = ElibriPublishingDate::parseDate($licence_limited_to, 'YYYYMMDD');
       $this->unlimited_licence = False;
     } else {
       $this->unlimited_licence = True;
     }
 
-
     //publishing det restrictions
-    if ($publishing_node->getElementsByTagName("SalesRestriction")->length > 0) {
-      $this->sales_restrictions_info = new ElibriSalesRestriction($publishing_node->getElementsByTagName("SalesRestriction")->item(0));
+    $xrestriction = ElibriXml::node($publishing_node, "SalesRights/SalesRestriction");
+    if (!$xrestriction) {
+      //w ONIX-ie 3.0 SalesRestriction jest bezpośrednio w PublishingDetail
+      $xrestriction = ElibriXml::node($publishing_node, "SalesRestriction");
+    }
+    if ($xrestriction) {
+      $this->sales_restrictions_info = new ElibriSalesRestriction($xrestriction);
       $this->sales_restrictions = true;
-      $this->parsed_publishing_date = ElibriPublishingDate::parseDate($this->sales_restrictions_info->end_date, 'YYYYMMDD');
-      $this->premiere = $this->sales_restrictions_info->end_date_as_datetime;
+      //wyłączność bez daty końca (np. e-book dostępny tylko w jednej sieci) nie zmienia daty premiery
+      if ($this->sales_restrictions_info->end_date !== NULL) {
+        $this->premiere = $this->sales_restrictions_info->end_date_as_datetime;
+        $this->parsed_publishing_date = $this->premiere ? ElibriPublishingDate::parseDate($this->sales_restrictions_info->end_date, 'YYYYMMDD') : array();
+      }
     } else {
       $this->sales_restrictions = false;
     }
 
     //ograniczenia terytorialne
-    $this->sale_restricted_to_poland = False;
-    if (FirstNodeValue::get($publishing_node, "CountriesIncluded") == "PL") {
-      $this->sale_restricted_to_poland = True;
+    foreach (ElibriXml::values($publishing_node, "SalesRights/Territory/CountriesIncluded") as $countries) {
+      $this->territory_countries = array_merge($this->territory_countries, preg_split('/[ \t\r\n]+/', $countries, -1, PREG_SPLIT_NO_EMPTY));
     }
-    foreach ($publishing_node->getElementsByTagName("SalesRights") as $sales_rights) {
-      foreach ($sales_rights->getElementsByTagName("CountriesIncluded") as $countries) {
-        $this->territory_countries = array_merge($this->territory_countries, preg_split('/\s+/', trim($countries->nodeValue)));
-      }
-      foreach ($sales_rights->getElementsByTagName("RegionsIncluded") as $regions) {
-        $this->territory_regions = array_merge($this->territory_regions, preg_split('/\s+/', trim($regions->nodeValue)));
-      }
+    foreach (ElibriXml::values($publishing_node, "SalesRights/Territory/RegionsIncluded") as $regions) {
+      $this->territory_regions = array_merge($this->territory_regions, preg_split('/[ \t\r\n]+/', $regions, -1, PREG_SPLIT_NO_EMPTY));
     }
+    $this->sale_restricted_to_poland = ($this->territory_countries === array("PL"));
   }
 
   private function parseCollateralDetail($collateral_node) {
-     foreach ($collateral_node->getElementsByTagName("TextContent") as $xml_fragment) {
+     foreach (ElibriXml::nodes($collateral_node, "TextContent") as $xml_fragment) {
         $textcontent = new ElibriTextContent($xml_fragment);
         if ($textcontent->audience == ElibriDictContentAudience::UNRESTRICTED) {
-          switch ($textcontent->type) {
-            case ElibriDictOtherTextType::TABLE_OF_CONTENTS: $this->table_of_contents = $textcontent; break;
-            case ElibriDictOtherTextType::MAIN_DESCRIPTION: $this->description = $textcontent; break;
-            case ElibriDictOtherTextType::SHORT_DESCRIPTION: $this->short_description = $textcontent; break;
-            case ElibriDictOtherTextType::REVIEW: $this->reviews[] = $textcontent; break;
-            case ElibriDictOtherTextType::EXCERPT: $this->excerpts[] = $textcontent; break;
+          //teksty występujące pojedynczo: liczy się pierwszy tekst danego typu
+          $single = array(
+            ElibriDictOtherTextType::TABLE_OF_CONTENTS => "table_of_contents",
+            ElibriDictOtherTextType::MAIN_DESCRIPTION => "description",
+            ElibriDictOtherTextType::SHORT_DESCRIPTION => "short_description",
+            ElibriDictOtherTextType::SHORT_COLLECTION_DESCRIPTION => "short_collection_description",
+            ElibriDictOtherTextType::LIST_OF_CONTENTS => "list_of_contents",
+            ElibriDictOtherTextType::OPEN_ACCESS_STATEMENT => "open_access_statement",
+          );
+          if (isset($single[$textcontent->type])) {
+            $field = $single[$textcontent->type];
+            if (!$this->$field) {
+              $this->$field = $textcontent;
+            }
+          } else if ($textcontent->type == ElibriDictOtherTextType::REVIEW) {
+            $this->reviews[] = $textcontent;
+          } else if ($textcontent->type == ElibriDictOtherTextType::EXCERPT) {
+            $this->excerpts[] = $textcontent;
           }
         }
         $this->text_contents[] = $textcontent;
       }
 
       //supporting resources
-      foreach ($collateral_node->getElementsByTagName("SupportingResource") as $xml_fragment) {
+      foreach (ElibriXml::nodes($collateral_node, "SupportingResource") as $xml_fragment) {
         $resource = new ElibriSupportingResource($xml_fragment);
         if ($resource->content_type == ElibriDictResourceContentType::FRONT_COVER) {
-          $this->front_cover = $resource;
+          if (!$this->front_cover) {
+            $this->front_cover = $resource;
+          }
         } else if ($resource->content_type == ElibriDictResourceContentType::WIDGET) {
           $this->preview_exists = True;
-        } else if ($resource->content_type == ElibriDictResourceContentType::SAMPLE_CONTENT) {
-          if (($this->product_form == ElibriDictProductFormCode::EBOOK) || ($this->product_form == ElibriDictProductFormCode::AUDIO_DOWNLOADABLE_FILE)) {
-            foreach ($xml_fragment->getElementsByTagName("ResourceVersion") as $node) {
-              $excerpt_info = new ElibriExcerptInfo($node);
-              $this->excerpt_infos[] = $excerpt_info;
-            }
+        } else if ($this->is_digital_excerpt($resource)) {
+          foreach (ElibriXml::nodes($xml_fragment, "ResourceVersion") as $node) {
+            $excerpt_info = new ElibriExcerptInfo($node);
+            $this->excerpt_infos[] = $excerpt_info;
           }
         }
         $this->supporting_resources[] = $resource;
       }
   }
 
+  //! czy zasób jest fragmentem e-booka albo audiobooka, opisanym w $excerpt_infos
+  private function is_digital_excerpt($resource) {
+    return ($resource->content_type == ElibriDictResourceContentType::SAMPLE_CONTENT) &&
+           (($this->product_form == ElibriDictProductFormCode::EBOOK) || ($this->product_form == ElibriDictProductFormCode::AUDIO_DOWNLOADABLE_FILE));
+  }
+
   private function parseDescriptiveDetail($descriptive_detail) {
-    $this->product_composition = FirstNodeValue::get($descriptive_detail, "ProductComposition");
-    $this->product_form = FirstNodeValue::get($descriptive_detail, "ProductForm");
-    foreach ($descriptive_detail->getElementsByTagName("ProductFormDetail") as $xml_fragment) {
-      $this->product_form_details[] = $xml_fragment->nodeValue;
+    $this->product_composition = ElibriXml::value($descriptive_detail, "ProductComposition");
+    $this->onix_product_form = ElibriXml::value($descriptive_detail, "ProductForm");
+    $this->product_form = $this->onix_product_form;
+    foreach (ElibriXml::values($descriptive_detail, "ProductFormDetail") as $code) {
+      //plik mobi: Elibri wysyła kod E127 (Mobipocket), choć ONIX przewiduje dla niego E116 (Amazon Kindle) - oba są zapisywane jako E116
+      $this->product_form_details[] = ($code === ElibriDictProductFormDetail::MOBIPOCKET) ? ElibriDictProductFormDetail::AMAZON_KINDLE : $code;
     }
-    if (substr($this->product_form, 0, 1) == "B") {
+    if (substr((string) $this->product_form, 0, 1) == "B") {
       if (!$this->cover_type) {
         $this->cover_type = CoverType::determine($this->product_form, $this->product_form_details);
       }
       foreach ($this->product_form_details as $code) {
-        if (ElibriDictFinishing::byCode($code)) {
+        $finishing = ElibriSpec::atom('Finishing', $code);
+        if ($finishing) {
           $this->finishings[] = $code;
-          $this->finishing_names[] = ElibriDictFinishing::byCode($code)->const_name;
+          $this->finishing_names[] = $finishing->const_name;
+          $this->finishing_name_descriptions[] = $finishing->name["pl"];
         }
       }
       $this->product_form = "BA";
     }
 
-    $this->product_packaging = FirstNodeValue::get($descriptive_detail, "ProductPackaging");
-    if (($this->product_packaging) && ElibriDictProductPackaging::byCode($this->product_packaging)) {
-      $this->product_packaging_name = ElibriDictProductPackaging::byCode($this->product_packaging)->const_name;
-    }
-    if (ElibriDictProductFormCode::byCode($this->product_form)) {
-      $this->product_form_name = ElibriDictProductFormCode::byCode($this->product_form)->const_name;
-    }
+    $this->product_packaging = ElibriXml::value($descriptive_detail, "ProductPackaging");
+    $this->product_packaging_name = ElibriSpec::name('ProductPackaging', $this->product_packaging);
+    $this->product_packaging_name_description = ElibriSpec::description('ProductPackaging', $this->product_packaging);
+    $this->product_form_name = ElibriSpec::name('ProductFormCode', $this->product_form);
 
     //ProductFormFeautures - liczba graczy, czas gry itd.
-    foreach ($descriptive_detail->getElementsByTagName("ProductFormFeature") as $feature) {
-      $feature_type = FirstNodeValue::get($feature, "ProductFormFeatureType");
-      $feature_value = explode("-", (FirstNodeValue::get($feature, "ProductFormFeatureValue") ?? FirstNodeValue::get($feature, "ProductFormFeatureDescription")));
+    list($this->number_of_pieces) = $this->parseFeatureRange($descriptive_detail, ElibriDictProductFormFeatureType::NUMBER_OF_GAME_PIECES);
+    list($this->players_number_from, $this->players_number_to) = $this->parseFeatureRange($descriptive_detail, ElibriDictProductFormFeatureType::GAME_PLAYERS);
+    list($this->playing_time_from, $this->playing_time_to) = $this->parseFeatureRange($descriptive_detail, ElibriDictProductFormFeatureType::GAME_PLAY_TIME);
 
-      if ($feature_type == ElibriDictProductFormFeatureType::NUMBER_OF_GAME_PIECES) {
-        $this->number_of_pieces = $feature_value[0];
-      } else if ($feature_type == ElibriDictProductFormFeatureType::GAME_PLAYERS) {
-        $this->players_number_from = $feature_value[0];
-        if (count($feature_value) > 1) {
-          $this->players_number_to = explode(" ", $feature_value[1])[0];
-        }
-      } else if ($feature_type == ElibriDictProductFormFeatureType::GAME_PLAY_TIME) {
-        $this->playing_time_from = $feature_value[0];
-        if (count($feature_value) > 1) {
-          $this->playing_time_to = explode(" ", $feature_value[1])[0];
-        }
-      } else if ($feature_type == ElibriDictProductFormFeatureType::EU_TOY_SAFETY_HAZARD_WARNING) {
-        $warning_type = FirstNodeValue::get($feature, "ProductFormFeatureValue");
+    //bezpieczeństwo zabawek - dla każdego rodzaju ostrzeżenia liczy się pierwszy ProductFormFeature
+    $warnings_seen = array();
+    foreach (ElibriXml::nodes($descriptive_detail, "ProductFormFeature") as $feature) {
+      if (ElibriXml::value($feature, "ProductFormFeatureType") !== ElibriDictProductFormFeatureType::EU_TOY_SAFETY_HAZARD_WARNING) {
+        continue;
+      }
+      $warning_type = ElibriXml::value($feature, "ProductFormFeatureValue");
+      if ($warning_type === NULL || isset($warnings_seen[$warning_type])) {
+        continue;
+      }
+      $warnings_seen[$warning_type] = True;
 
-        if ($warning_type == ElibriDictToySafetyHazardWarningType::CARRIES_CE_LOGO) {
-          $this->carries_ce_logo = True;
-        } else if ($warning_type == ElibriDictToySafetyHazardWarningType::CARRIES_MINIMUM_AGE_WARNING) {
-          $this->minimum_age_warning = FirstNodeValue::get($feature, "ProductFormFeatureDescription");
-        } else if ($warning_type == ElibriDictToySafetyHazardWarningType::UNSUITABLE_FOR_CHILDREN_AGES_0_3) {
-          $this->carries_unsuitable_for_children_below_3_logo = True;
-        } else if ($warning_type == ElibriDictToySafetyHazardWarningType::CARRIES_EU_TOY_SAFETY_WARNING) {
-          $this->toy_safety_warning = FirstNodeValue::get($feature, "ProductFormFeatureDescription");
-        } else if ($warning_type == ElibriDictToySafetyHazardWarningType::DECLARATION_OF_CONFORMITY_AVAILABLE) {
-          $this->declaration_of_conformity_url = FirstNodeValue::get($feature, "ProductFormFeatureDescription");
-        } else if ($warning_type == ElibriDictToySafetyHazardWarningType::CARRIES_EN71_LOGO) {
-          $this->carries_en71_logo = True;
-        }
+      if ($warning_type == ElibriDictToySafetyHazardWarningType::CARRIES_CE_LOGO) {
+        $this->carries_ce_logo = True;
+      } else if ($warning_type == ElibriDictToySafetyHazardWarningType::CARRIES_MINIMUM_AGE_WARNING) {
+        $this->minimum_age_warning = ElibriXml::value($feature, "ProductFormFeatureDescription");
+      } else if ($warning_type == ElibriDictToySafetyHazardWarningType::UNSUITABLE_FOR_CHILDREN_AGES_0_3) {
+        $this->carries_unsuitable_for_children_below_3_logo = True;
+      } else if ($warning_type == ElibriDictToySafetyHazardWarningType::CARRIES_EU_TOY_SAFETY_WARNING) {
+        $this->toy_safety_warning = ElibriXml::value($feature, "ProductFormFeatureDescription");
+      } else if ($warning_type == ElibriDictToySafetyHazardWarningType::DECLARATION_OF_CONFORMITY_AVAILABLE) {
+        $this->declaration_of_conformity_url = ElibriXml::value($feature, "ProductFormFeatureDescription");
+      } else if ($warning_type == ElibriDictToySafetyHazardWarningType::CARRIES_EN71_LOGO) {
+        $this->carries_en71_logo = True;
       }
     }
 
     //wymiary produktu
-    foreach ($descriptive_detail->getElementsByTagName("Measure") as $xml_fragment) {
-      $msr = new ElibriMeasure($xml_fragment);
-      $this->{strtolower($msr->type_name)} = $msr->measurement; //setting height, width, thickness, weight properties
-    }
-
-    //PKWiU + CN
-    foreach ($descriptive_detail->getElementsByTagName("ProductClassification") as $classification) {
-      $product_classification_type = FirstNodeValue::get($classification, "ProductClassificationType");
-      if ($product_classification_type == ElibriDictProductClassificationType::PKWIU) {
-        $this->pkwiu = FirstNodeValue::get($classification, "ProductClassificationCode");
-      } else if ($product_classification_type == ElibriDictProductClassificationType::CN) {
-        $this->cn_code = FirstNodeValue::get($classification, "ProductClassificationCode");
+    $measures = array(
+      ElibriDictMeasureType::HEIGHT => "height",
+      ElibriDictMeasureType::WIDTH => "width",
+      ElibriDictMeasureType::THICKNESS => "thickness",
+      ElibriDictMeasureType::WEIGHT => "weight",
+    );
+    foreach ($measures as $measure_type => $field) {
+      $xmeasure = ElibriXml::select($descriptive_detail, "Measure", "MeasureType", $measure_type);
+      if ($xmeasure) {
+        $msr = new ElibriMeasure($xmeasure);
+        $this->$field = $msr->measurement;
+        $this->exact_measurements[$field] = $msr->exact_measurement;
       }
     }
 
+    //skala mapy
+    $this->map_scale = ElibriXml::number(ElibriXml::value($descriptive_detail, "MapScale"));
+
+    //PKWiU + CN
+    $this->pkwiu = ElibriXml::selectValue($descriptive_detail, "ProductClassification", "ProductClassificationType",
+                                          ElibriDictProductClassificationType::PKWIU, "ProductClassificationCode");
+    $this->cn_code = ElibriXml::selectValue($descriptive_detail, "ProductClassification", "ProductClassificationType",
+                                            ElibriDictProductClassificationType::CN, "ProductClassificationCode");
+
     //country of manufacture
-    if ($descriptive_detail->getElementsByTagName("CountryOfManufacture")->length > 0) {
-      $this->country_of_manufacture = $descriptive_detail->getElementsByTagName("CountryOfManufacture")->item(0)->nodeValue;
-    }
+    $this->country_of_manufacture = ElibriXml::value($descriptive_detail, "CountryOfManufacture");
 
-
-    $colls = $descriptive_detail->getElementsByTagName("Collection");
-    foreach ($colls as $coll) {
+    //serie
+    foreach (ElibriXml::nodes($descriptive_detail, "Collection") as $coll) {
       $collection = new ElibriCollection($coll);
       $this->collections[] = $collection;
-      $titleDet = $coll->getElementsByTagName("TitleDetail")->item(0);
-      $tDet = new ElibriTitleDetail($titleDet);
-      $this->series[] = array($tDet->elements[0]->title, $tDet->elements[0]->part_number);
-      $this->series_names[] = $tDet->elements[0]->title;
+      $element = $collection->title_detail ? $collection->title_detail->series_level() : NULL;
+      $this->series[] = array($element ? $element->title : NULL, $element ? $element->part_number : NULL);
+      $this->series_names[] = $element ? $element->title : NULL;
     }
 
     //titles
-    foreach ($descriptive_detail->childNodes as $xml_fragment) {
-      if ($xml_fragment instanceof DOMElement && $xml_fragment->tagName == "TitleDetail") { //find only immediatly children
-        $title_detail = new ElibriTitleDetail($xml_fragment);
+    $main_title_detail = NULL;
+    foreach (ElibriXml::nodes($descriptive_detail, "TitleDetail") as $xml_fragment) { //find only immediatly children
+      $title_detail = new ElibriTitleDetail($xml_fragment);
+      $this->title_details[] = $title_detail;
 
-        if ($title_detail->type == ElibriDictTitleType::DISTINCTIVE_TITLE) {
+      if ($title_detail->type == ElibriDictTitleType::DISTINCTIVE_TITLE) {
+        if (!$main_title_detail) {
+          //tytułem produktu jest pierwszy TitleDetail typu 01
+          $main_title_detail = $title_detail;
+
           //w wyjątkowych sytuacjach książka może mieć tylko tytuł na poziomie kolekcji
           if ($title_detail->product_level()) {
             $this->title = $title_detail->product_level()->title;
@@ -973,101 +1253,137 @@ class ElibriProduct {
           if ($title_detail->collection_level()) {
             $this->collection_title = $title_detail->collection_level()->title;
             $this->collection_part = $title_detail->collection_level()->part_number;
+            $this->collection_part_number = $this->collection_part;
           }
 
           $this->full_title = $title_detail->full_title();
 
-        } else if ($title_detail->type == ElibriDictTitleType::ORIGINAL_TITLE) {
-          $this->original_title = $title_detail->full_title();
-        } else if ($title_detail->type ==  ElibriDictTitleType::DISTRIBUTORS_TITLE) {
-          $this->trade_title = $title_detail->full_title();
+        } else if ($this->title_eng === NULL && $title_detail->product_level() && $title_detail->product_level()->language === "eng") {
+          //kolejny TitleDetail typu 01 zawiera tytuł w innym języku
+          $this->title_eng = $title_detail->product_level()->title;
         }
-        $this->title_details[] = $title_detail;
+      } else if ($title_detail->type == ElibriDictTitleType::ORIGINAL_TITLE) {
+        if ($this->original_title === NULL) {
+          $this->original_title = $title_detail->full_title_or_null();
+        }
+      } else if ($title_detail->type ==  ElibriDictTitleType::DISTRIBUTORS_TITLE) {
+        if ($this->trade_title === NULL) {
+          $this->trade_title = $title_detail->full_title_or_null();
+        }
       }
+    }
+
+    if ($main_title_detail) {
+      $this->assignVolumeNumber($main_title_detail);
     }
 
     //descriptive detail - contributor
-    foreach ($descriptive_detail->getElementsByTagName("Contributor") as $xml_fragment) {
+    foreach (ElibriXml::nodes($descriptive_detail, "Contributor") as $xml_fragment) {
       $this->contributors[] = new ElibriContributor($xml_fragment);
     }
+    $this->no_contributor = (ElibriXml::node($descriptive_detail, "NoContributor") !== NULL);
 
     //descriptive detail - edition statement
-    $this->edition_statement = FirstNodeValue::get($descriptive_detail, "EditionStatement");
+    $this->edition_statement = ElibriXml::value($descriptive_detail, "EditionStatement");
 
-    $this->edition_type = FirstNodeValue::get($descriptive_detail, "EditionType");
-    foreach ($descriptive_detail->getElementsByTagName("EditionType") as $xml_fragment) {
-      $this->edition_types[] = $xml_fragment->nodeValue;
-      if (ElibriDictEditionType::byCode($xml_fragment->nodeValue)) {
-        $this->edition_type_names[] = ElibriDictEditionType::byCode($xml_fragment->nodeValue)->const_name;
-        $this->edition_type_descriptions[] = ElibriDictEditionType::byCode($xml_fragment->nodeValue)->name["pl"];
+    foreach (ElibriXml::values($descriptive_detail, "EditionType") as $code) {
+      $this->edition_types[] = $code;
+      $edition_type = ElibriSpec::atom('EditionType', $code);
+      if ($edition_type) {
+        $this->edition_type_names[] = $edition_type->const_name;
+        $this->edition_type_descriptions[] = $edition_type->name["pl"];
       }
     }
-    if (($this->edition_type) && ElibriDictEditionType::byCode($this->edition_type)) {
-      $this->edition_type_name = ElibriDictEditionType::byCode($this->edition_type)->const_name;
-      $this->edition_type_description = ElibriDictEditionType::byCode($this->edition_type)->name["pl"];
+    if (count($this->edition_types) > 0) {
+      $this->edition_type = $this->edition_types[0];
+      $this->edition_type_name = ElibriSpec::name('EditionType', $this->edition_type);
+      $this->edition_type_description = ElibriSpec::description('EditionType', $this->edition_type);
     }
 
     //descriptive details - langage
-    foreach ($descriptive_detail->getElementsByTagName("Language") as $xml_fragment) {
+    foreach (ElibriXml::nodes($descriptive_detail, "Language") as $xml_fragment) {
       $this->languages[] = new ElibriLanguage($xml_fragment);
     }
 
     //descriptive detail - extent
-    foreach ($descriptive_detail->getElementsByTagName("Extent") as $xml_fragment) {
-      $extent = new ElibriExtent($xml_fragment);
-      if ($extent->type == ElibriDictExtentType::PAGE_COUNT) $this->number_of_pages = $extent->value;
-      if ($extent->type == ElibriDictExtentType::FILE_SIZE) $this->file_size = $extent->value;
-      if ($extent->type == ElibriDictExtentType::DURATION) $this->duration = $extent->value;
-      $this->extents[] = $extent;
+    foreach (ElibriXml::nodes($descriptive_detail, "Extent") as $xml_fragment) {
+      $this->extents[] = new ElibriExtent($xml_fragment);
     }
+    $this->number_of_pages = ElibriXml::selectValue($descriptive_detail, "Extent", "ExtentType", ElibriDictExtentType::PAGE_COUNT, "ExtentValue");
+    $this->file_size = ElibriXml::selectValue($descriptive_detail, "Extent", "ExtentType", ElibriDictExtentType::FILE_SIZE, "ExtentValue");
+    $this->duration = ElibriXml::selectValue($descriptive_detail, "Extent", "ExtentType", ElibriDictExtentType::DURATION, "ExtentValue");
+    $this->number_of_characters = ElibriXml::number(
+      ElibriXml::selectValue($descriptive_detail, "Extent", "ExtentType", ElibriDictExtentType::TEXT_LENGTH, "ExtentValue"));
 
     //descriptive detail - number of illustrations
-    $this->number_of_illustrations = FirstNodeValue::get($descriptive_detail, "NumberOfIllustrations");
+    $this->number_of_illustrations = ElibriXml::value($descriptive_detail, "NumberOfIllustrations");
 
     //descriptive detail - subject
-    foreach ($descriptive_detail->getElementsByTagName("Subject") as $xml_fragment) {
+    foreach (ElibriXml::nodes($descriptive_detail, "Subject") as $xml_fragment) {
       $subject = new ElibriSubject($xml_fragment);
       $this->subjects[] = $subject;
       if ($subject->is_thema) {
+        if (count($this->thema_subjects) == 0) {
+          $this->thema_version = $subject->scheme_version;
+        }
         $this->thema_subjects[] = $subject;
       } else if ($subject->is_keyword) {
-        $this->keywords = explode("; ", $subject->heading_text);
+        //słowa kluczowe we wszystkich językach, rozdzielone średnikami
+        foreach ($subject->heading_texts as $heading_text) {
+          foreach (explode(";", $heading_text) as $keyword) {
+            $keyword = trim($keyword, ElibriXml::WHITESPACE);
+            if ($keyword !== "") {
+              $this->keywords[] = $keyword;
+            }
+          }
+        }
+      } else if ($subject->scheme_identifier === ElibriDictSubjectSchemeIdentifier::PROPRIETARY) {
+        $this->publisher_categories[] = $subject;
       }
     }
 
     //descriptive detail - osoby i organizacje będące tematem książki
-    foreach ($descriptive_detail->getElementsByTagName("NameAsSubject") as $xml_fragment) {
+    foreach (ElibriXml::nodes($descriptive_detail, "NameAsSubject") as $xml_fragment) {
       $this->names_as_subject[] = new ElibriNameAsSubject($xml_fragment);
     }
 
     //descriptive detail - audience range
-    foreach ($descriptive_detail->getElementsByTagName("AudienceRange") as $xml_fragment) {
+    foreach (ElibriXml::nodes($descriptive_detail, "AudienceRange") as $xml_fragment) {
        $audience = new ElibriAudienceRange($xml_fragment);
 
-       $this->audience_ranges[$audience->precision_name] = $audience;
+       if (!isset($this->audience_ranges[(string) $audience->precision_name])) {
+         $this->audience_ranges[(string) $audience->precision_name] = $audience;
+       }
 
        if ($audience->precision == ElibriDictAudienceRangePrecision::FROM) {
-         $this->reading_age_from = $audience->value;
+         if ($this->reading_age_from === NULL) $this->reading_age_from = $audience->value;
        } else if ($audience->precision == ElibriDictAudienceRangePrecision::TO) {
-         $this->reading_age_to = $audience->value;
+         if ($this->reading_age_to === NULL) $this->reading_age_to = $audience->value;
        }
     }
 
     //formaty plików
     if ($this->product_form == "EA") {
       $this->digital_formats = array();
-      foreach ($descriptive_detail->getElementsByTagName("ProductFormDetail") as $xml_fragment) {
-         $code = $xml_fragment->nodeValue;
-         $atom = ElibriDictProductFormDetail::byCode($code);
-         if ($atom) {
-           $this->digital_formats[] = str_replace("MOBIPOCKET", "MOBI", $atom->const_name);
+      foreach ($this->product_form_details as $code) {
+         $format = self::digitalFormatName($code);
+         if ($format !== NULL) {
+           $this->digital_formats[] = $format;
          }
       }
     }
     //zabezpiecznie
-    $protection = FirstNodeValue::get($descriptive_detail, "EpubTechnicalProtection");
-    if ($protection && ElibriDictEpubTechnicalProtection::byCode($protection)) {
-      $this->technical_protection = ElibriDictEpubTechnicalProtection::byCode($protection)->const_name;
+    foreach (ElibriXml::values($descriptive_detail, "EpubTechnicalProtection") as $protection) {
+      $this->technical_protections[] = ElibriSpec::name('EpubTechnicalProtection', $protection);
+    }
+    if (count($this->technical_protections) > 0) {
+      $this->technical_protection = $this->technical_protections[0];
+    }
+
+    //licencja, na której udostępniony jest produkt
+    $xlicense = ElibriXml::node($descriptive_detail, "EpubLicense");
+    if ($xlicense) {
+      $this->epub_license = new ElibriEpubLicense($xlicense);
     }
 
     //informacje o fragmencie
@@ -1081,8 +1397,10 @@ class ElibriProduct {
         if ($status == ElibriDictEpubUsageStatus::LIMITED) {
           $this->excerpt_publishing_with_limit = True;
           $excerpt_limitation_dom = $descriptive_detail->getElementsByTagName("EpubUsageLimit")->item(0);
-          $this->excerpt_limit_quantity = FirstNodeValue::get($excerpt_limitation_dom, "Quantity");
-          $this->excerpt_limit_unit = ElibriDictEpubUsageUnit::byCode(FirstNodeValue::get($excerpt_limitation_dom, "EpubUsageUnit"))->const_name;
+          if ($excerpt_limitation_dom) {
+            $this->excerpt_limit_quantity = FirstNodeValue::get($excerpt_limitation_dom, "Quantity");
+            $this->excerpt_limit_unit = ElibriSpec::name('EpubUsageUnit', FirstNodeValue::get($excerpt_limitation_dom, "EpubUsageUnit"));
+          }
         } else {
           $this->excerpt_publishing_with_limit = False;
         }
@@ -1091,20 +1409,224 @@ class ElibriProduct {
       $this->excerpt_info = False;
     }
 
-    //issn
-    $collection_identifiers = $descriptive_detail->getElementsByTagName("CollectionIdentifier");
-    foreach ($collection_identifiers as $collection_identifier) {
-    	if (FirstNodeValue::get($collection_identifier, "CollectionIDType") == "02") {
-	    	//CollectionIDType == 02 oznacza, że w polu IDValue znajduje się ISSN
-    		$issn = FirstNodeValue::get($collection_identifier, "IDValue");
-    		if ($issn) {
-    			$this->issn_with_hyphens = $issn;
-    			$this->issn = preg_replace('/[^0-9xX]/', '', $issn);
-    			break;
-    		}
-    	}
+    //issn - z pierwszej serii, która go ma
+    foreach ($this->collections as $collection) {
+      if ($collection->issn !== NULL) {
+        $this->issn_with_hyphens = $collection->issn;
+        $this->issn = preg_replace('/[^0-9X]/', '', $collection->issn);
+        break;
+      }
     }
 
+  }
+
+  //! nazwa formatu pliku dla kodu ProductFormDetail, np. 'EPUB'; plik mobi (E116) to 'MOBI'
+  private static function digitalFormatName($code) {
+    $name = ElibriSpec::name('ProductFormDetail', $code);
+    return in_array($name, array("AMAZON_KINDLE", "MOBIPOCKET"), true) ? "MOBI" : $name;
+  }
+
+  //! @brief liczba elementów, graczy albo minut gry: array(od, do) odczytane z ProductFormFeature danego typu
+  //! Wartość jest w ProductFormFeatureValue albo, gdy go nie ma, w ProductFormFeatureDescription, np. "2-5 graczy"
+  private function parseFeatureRange($descriptive_detail, $feature_type) {
+    $feature = ElibriXml::select($descriptive_detail, "ProductFormFeature", "ProductFormFeatureType", $feature_type);
+    $text = ElibriXml::value($feature, "ProductFormFeatureValue");
+    if ($text === NULL) {
+      $text = ElibriXml::value($feature, "ProductFormFeatureDescription");
+    }
+    if ($text === NULL) {
+      return array(NULL, NULL);
+    }
+    $parts = explode("-", $text, 2);
+    $from = trim($parts[0], ElibriXml::WHITESPACE);
+    $to = NULL;
+    if (count($parts) == 2) {
+      $words = preg_split('/[ \t\r\n]+/', $parts[1], -1, PREG_SPLIT_NO_EMPTY);
+      if (count($words) > 0) {
+        $to = $words[0];
+      }
+    }
+    return array($from, $to);
+  }
+
+  //! @brief numer tomu zapisany przy tytule produktu trafia tam, gdzie numeru brakuje
+  //! Elibri zapisuje numer tomu przy nazwie cyklu albo serii, ale ONIX zaleca zapisywanie go przy tytule produktu
+  //! (TitleElement poziomu 01). Taki numer jest numerem w cyklu (to ustala już ElibriTitleDetail), a także numerem w serii,
+  //! gdy seria jest jedynym miejscem, w którym brakuje numeru, albo gdy nazywa się tak samo, jak cykl.
+  private function assignVolumeNumber($main_title_detail) {
+    $volume_number = $main_title_detail->volume_number;
+    if ($volume_number === NULL) {
+      return;
+    }
+
+    $series_without_number = array();
+    foreach ($this->series as $index => $series) {
+      if ($series[1] === NULL) $series_without_number[] = $index;
+    }
+
+    $cycle = $main_title_detail->collection_level();
+    $candidates = count($series_without_number) + ($main_title_detail->volume_number_moved_to_collection ? 1 : 0);
+
+    if ($candidates == 1 && count($series_without_number) == 1) {
+      $this->series[$series_without_number[0]][1] = $volume_number;
+    } else if ($candidates > 1 && $cycle) {
+      foreach ($series_without_number as $index) {
+        if ($this->series[$index][0] === $cycle->title) {
+          $this->series[$index][1] = $volume_number;
+          break;
+        }
+      }
+    }
+  }
+
+  private function exact_measurement($field) {
+    return isset($this->exact_measurements[$field]) ? $this->exact_measurements[$field] : NULL;
+  }
+
+  //! @brief Produkt w kształcie opisanym w specyfikacji parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+  //! @return Array - wszystkie pola specyfikacji są zawsze obecne; proprietary_identifiers jest obiektem, żeby w JSON-ie zawsze było {}
+  function to_spec_array() {
+    $ebook = ($this->product_form == ElibriDictProductFormCode::EBOOK);
+
+    $series = array();
+    foreach ($this->series as $s) {
+      $series[] = array("name" => $s[0], "number_within_series" => $s[1]);
+    }
+
+    $thema_subjects = array();
+    foreach ($this->thema_subjects as $subject) {
+      $thema_subjects[] = array("code" => $subject->code, "heading_texts" => $subject->heading_texts);
+    }
+
+    $publisher_categories = array();
+    foreach ($this->publisher_categories as $subject) {
+      $publisher_categories[] = array("code" => $subject->code, "name" => $subject->heading_text);
+    }
+
+    //okładka jest w front_cover, a fragmenty e-booków i audiobooków w excerpt_infos
+    $supporting_resources = array();
+    foreach ($this->supporting_resources as $resource) {
+      if ($resource->content_type == ElibriDictResourceContentType::FRONT_COVER || $this->is_digital_excerpt($resource)) {
+        continue;
+      }
+      $supporting_resources[] = $resource->to_spec_array();
+    }
+
+    $edition_type_names = array();
+    $edition_type_descriptions = array();
+    foreach ($this->edition_types as $code) {
+      $edition_type_names[] = ElibriSpec::name('EditionType', $code);
+      $edition_type_descriptions[] = ElibriSpec::description('EditionType', $code);
+    }
+
+    return array(
+      "record_reference" => $this->record_reference,
+      "notification_type" => $this->notification_type,
+      "deletion_text" => $this->deletion_text,
+      "isbn13" => $this->isbn13,
+      "ean" => $this->ean,
+      "doi" => $this->doi,
+      "proprietary_identifiers" => (object) $this->proprietary_identifiers,
+      "product_composition" => $this->product_composition,
+      "onix_product_form" => $this->onix_product_form,
+      "product_form" => $this->product_form,
+      "product_form_name" => $this->product_form_name,
+      "product_form_details" => $this->product_form_details,
+      "cover_type" => $this->cover_type,
+      "finishings" => $this->finishings,
+      "finishing_names" => $this->finishing_names,
+      "finishing_name_descriptions" => $this->finishing_name_descriptions,
+      "product_packaging" => $this->product_packaging,
+      "product_packaging_name" => $this->product_packaging_name,
+      "product_packaging_name_description" => $this->product_packaging_name_description,
+      "digital_formats" => $ebook ? array_map(array('ElibriProduct', 'digitalFormatName'), $this->product_form_details) : array(),
+      "technical_protections" => $this->technical_protections,
+      "epub_license" => ElibriSpec::optional($this->epub_license),
+      "number_of_pieces" => ElibriXml::number($this->number_of_pieces),
+      "players_number_from" => ElibriXml::number($this->players_number_from),
+      "players_number_to" => ElibriXml::number($this->players_number_to),
+      "playing_time_from" => ElibriXml::number($this->playing_time_from),
+      "playing_time_to" => ElibriXml::number($this->playing_time_to),
+      "carries_ce_logo" => (bool) $this->carries_ce_logo,
+      "carries_unsuitable_for_children_below_3_logo" => (bool) $this->carries_unsuitable_for_children_below_3_logo,
+      "carries_en71_logo" => (bool) $this->carries_en71_logo,
+      "minimum_age_warning" => $this->minimum_age_warning,
+      "toy_safety_warning" => $this->toy_safety_warning,
+      "declaration_of_conformity_url" => $this->declaration_of_conformity_url,
+      "height" => $this->exact_measurement("height"),
+      "width" => $this->exact_measurement("width"),
+      "thickness" => $this->exact_measurement("thickness"),
+      "weight" => $this->exact_measurement("weight"),
+      "map_scale" => $this->map_scale,
+      "country_of_manufacture" => $this->country_of_manufacture,
+      "cn_code" => $this->cn_code,
+      "series" => $series,
+      "issn" => $this->issn,
+      "issn_with_hyphens" => $this->issn_with_hyphens,
+      "title" => $this->title,
+      "subtitle" => $this->subtitle,
+      "collection_title" => $this->collection_title,
+      "collection_part_number" => $this->collection_part_number,
+      "title_eng" => $this->title_eng,
+      "original_title" => $this->original_title,
+      "contributors" => ElibriSpec::all($this->contributors),
+      "no_contributor" => (bool) $this->no_contributor,
+      "edition_statement" => $this->edition_statement,
+      "edition_types" => $this->edition_types,
+      "edition_type_names" => $edition_type_names,
+      "edition_type_descriptions" => $edition_type_descriptions,
+      "languages" => ElibriSpec::all($this->languages),
+      "number_of_pages" => ElibriXml::number($this->number_of_pages),
+      "duration" => ElibriXml::number($this->duration),
+      "number_of_characters" => $this->number_of_characters,
+      "number_of_illustrations" => ElibriXml::number($this->number_of_illustrations),
+      "thema_subjects" => $thema_subjects,
+      "thema_version" => $this->thema_version,
+      "publisher_categories" => $publisher_categories,
+      "keywords" => $this->keywords,
+      "names_as_subject" => ElibriSpec::all($this->names_as_subject),
+      "reading_age_from" => ElibriXml::number($this->reading_age_from),
+      "reading_age_to" => ElibriXml::number($this->reading_age_to),
+      "table_of_contents" => ElibriSpec::optional($this->table_of_contents),
+      "description" => ElibriSpec::optional($this->description),
+      "short_description" => ElibriSpec::optional($this->short_description),
+      "short_collection_description" => ElibriSpec::optional($this->short_collection_description),
+      "list_of_contents" => ElibriSpec::optional($this->list_of_contents),
+      "open_access_statement" => ElibriSpec::optional($this->open_access_statement),
+      "excerpts" => ElibriSpec::all($this->excerpts),
+      "supporting_resources" => $supporting_resources,
+      "front_cover" => $this->front_cover ? $this->front_cover->to_front_cover_spec_array() : NULL,
+      "preview_exists" => (bool) $this->preview_exists,
+      "excerpt_infos" => ElibriSpec::all($this->excerpt_infos),
+      "imprint_name" => $this->imprint_name,
+      "imprint_id" => $this->imprint_id,
+      "publisher_name" => $this->publisher_name,
+      "publisher_id" => ElibriXml::number($this->publisher_id),
+      "publisher_website" => $this->publisher_website,
+      "city_of_publication" => $this->city_of_publication,
+      "safety_contact" => ElibriSpec::optional($this->safety_contact),
+      "publishing_status" => $this->publishing_status,
+      "current_state" => $this->current_state,
+      "publishing_date" => ElibriSpec::optional($this->publishing_date),
+      "premiere" => ElibriSpec::date($this->premiere),
+      "distribution_start" => ElibriSpec::date($this->distribution_start),
+      "licence_limited_to" => ElibriSpec::date($this->licence_limited_to),
+      "unlimited_licence" => ($this->licence_limited_to === NULL),
+      "sales_restrictions" => (bool) $this->sales_restrictions,
+      "sales_restrictions_info" => ElibriSpec::optional($this->sales_restrictions_info),
+      "territory_countries" => $this->territory_countries,
+      "territory_regions" => $this->territory_regions,
+      "sale_restricted_to_poland" => (bool) $this->sale_restricted_to_poland,
+      "alternative_format_record_references" => $this->alternative_format_record_references,
+      "file_infos" => ElibriSpec::all($this->file_infos),
+      "supply_details" => ElibriSpec::all($this->supply_details),
+      "cover_price" => $this->cover_price,
+      "current_price_until" => ElibriSpec::date($this->current_price_until),
+      "future_cover_price" => $this->future_cover_price,
+      "future_price_from" => ElibriSpec::date($this->future_price_from),
+      "vat" => $this->vat,
+      "additional_trade_information" => $this->additional_trade_information,
+    );
   }
 
   private function computeState() {
@@ -1190,13 +1712,11 @@ class ElibriProductIdentifier {
 
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->type = $xml_fragment->getElementsByTagName("ProductIDType")->item(0)->nodeValue;
-    $this->value = $xml_fragment->getElementsByTagName("IDValue")->item(0)->nodeValue;
-    $this->proprietary = ($this->type == ElibriDictProductIDType::PROPRIETARY);
-    $this->type_name = FirstNodeValue::get($xml_fragment, "IDTypeName");
-    if (ElibriDictProductIDType::byCode($this->type)) {
-      $this->identifier_type = ElibriDictProductIDType::byCode($this->type)->const_name;
-    }
+    $this->type = ElibriXml::value($xml_fragment, "ProductIDType");
+    $this->value = ElibriXml::value($xml_fragment, "IDValue");
+    $this->proprietary = ($this->type === ElibriDictProductIDType::PROPRIETARY);
+    $this->type_name = ElibriXml::value($xml_fragment, "IDTypeName");
+    $this->identifier_type = ElibriSpec::name('ProductIDType', $this->type);
   }
 
 }
@@ -1207,8 +1727,11 @@ class ElibriMeasure {
   //! kategoria wymiaru (kod ONIX) - patrz ElibriDictMeasureType
   public $type;
 
-  //! wartość liczbowa
+  //! wartość liczbowa, zaokrąglona w dół do liczby całkowitej
   public $measurement;
+
+  //! wartość liczbowa dokładnie tak, jak w ONIX-ie (np. 90.5), NULL jeśli nie jest liczbą
+  public $exact_measurement;
 
   //! jednostka (używane są mm i gr)
   public $unit;
@@ -1218,12 +1741,11 @@ class ElibriMeasure {
 
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->type = $xml_fragment->getElementsByTagName("MeasureType")->item(0)->nodeValue;
-    $this->measurement = intval($xml_fragment->getElementsByTagName("Measurement")->item(0)->nodeValue);
-    $this->unit = $xml_fragment->getElementsByTagName("MeasureUnitCode")->item(0)->nodeValue;
-    if (ElibriDictMeasureType::byCode($this->type)) {
-      $this->type_name = ElibriDictMeasureType::byCode($this->type)->const_name;
-    }
+    $this->type = ElibriXml::value($xml_fragment, "MeasureType");
+    $this->exact_measurement = ElibriXml::number(ElibriXml::value($xml_fragment, "Measurement"));
+    $this->measurement = intval($this->exact_measurement);
+    $this->unit = ElibriXml::value($xml_fragment, "MeasureUnitCode");
+    $this->type_name = ElibriSpec::name('MeasureType', $this->type);
   }
 }
 
@@ -1242,27 +1764,31 @@ class ElibriTitleElement {
   //! podtytuł
   public $subtitle;
 
+  //! język tytułu (atrybut language elementu TitleText), np. 'pol' albo 'eng'; NULL, jeśli nie został podany
+  public $language;
+
 
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->level = $xml_fragment->getElementsByTagName("TitleElementLevel")->item(0)->nodeValue;
-    $this->title = $xml_fragment->getElementsByTagName("TitleText")->item(0)->nodeValue;
-    $this->part_number = FirstNodeValue::get($xml_fragment, "PartNumber");
-    $this->subtitle = FirstNodeValue::get($xml_fragment, "Subtitle");
+    $this->level = ElibriXml::value($xml_fragment, "TitleElementLevel");
+    $this->title = ElibriXml::value($xml_fragment, "TitleText");
+    $this->part_number = ElibriXml::value($xml_fragment, "PartNumber");
+    $this->subtitle = ElibriXml::value($xml_fragment, "Subtitle");
+    $this->language = ElibriXml::attribute(ElibriXml::node($xml_fragment, "TitleText"), "language");
   }
 
   //! Pełna treść tytułu
   function full_title() {
-    $res=$this->title;
+    $res = (string) $this->title;
 
-    if (isset($this->subtitle)) {
+    if (isset($this->subtitle) && $this->subtitle !== "") {
       if (substr($res,strlen($res)-1, 1) != ".") {
         $res .= ".";
       }
       $res .= " " . $this->subtitle;
     }
 
-    if (isset($this->part_number)) {
+    if (isset($this->part_number) && $this->part_number !== "") {
       if (is_numeric($this->part_number)) {
         $pn = "#".$this->part_number;
       } else {
@@ -1287,40 +1813,56 @@ class ElibriTitleDetail {
   //! typ tytułu jako String - 'DISTINCTIVE_TITLE', 'ORIGINAL_TITLE', 'DISTRIBUTORS_TITLE'
   public $type_name;
 
-  //! Konstruuj obiekt na bazie fragmentu xml-a
+  //! numer tomu zapisany w ONIX-ie przy tytule produktu (PartNumber w elemencie poziomu 01), NULL jeśli go tam nie było
+  public $volume_number;
+
+  //! true, jeśli numer tomu zapisany przy tytule produktu został przypisany do poziomu kolekcji - patrz opis konstruktora
+  public $volume_number_moved_to_collection = False;
+
+  //! @brief Konstruuj obiekt na bazie fragmentu xml-a
+  //! Numer tomu stoi w ONIX-ie albo przy nazwie cyklu lub serii (poziom kolekcji, tak zapisuje go Elibri), albo przy tytule
+  //! produktu (poziom produktu, tak zaleca ONIX). W obu przypadkach wynik jest ten sam: jeśli numer jest zapisany na poziomie
+  //! produktu, a poziom kolekcji istnieje i nie ma własnego numeru, to numer należy do poziomu kolekcji.
   function __construct($xml_fragment) {
-    $this->type = $xml_fragment->getElementsByTagName("TitleType")->item(0)->nodeValue;
-    if (ElibriDictTitleType::byCode($this->type)) {
-      $this->type_name = ElibriDictTitleType::byCode($this->type)->const_name;
+    $this->type = ElibriXml::value($xml_fragment, "TitleType");
+    $this->type_name = ElibriSpec::name('TitleType', $this->type);
+
+    foreach (ElibriXml::nodes($xml_fragment, "TitleElement") as $title_element) {
+      $this->elements[] = new ElibriTitleElement($title_element);
     }
 
-    foreach ($xml_fragment->getElementsByTagName("TitleElement") as $title_element) {
-      $this->elements[] = new ElibriTitleElement($title_element);
-     }
+    $product = $this->product_level();
+    $collection = $this->collection_level();
+    if ($product) {
+      $this->volume_number = $product->part_number;
+      if ($collection && $product->part_number !== NULL && $collection->part_number === NULL) {
+        $collection->part_number = $product->part_number;
+        $product->part_number = NULL;
+        $this->volume_number_moved_to_collection = True;
+      }
+    }
   }
 
 
   //! @brief pełen tytuł
   //! @return String - pełne brzmienie tytułu
   function full_title() {
-    $res = "";
-    $clt = $this->collection_level_title();
-    if (isset($clt)) {
-      $res .= $clt;
-    }
+    return (string) $this->full_title_or_null();
+  }
 
+  //! @brief pełen tytuł
+  //! @return String - pełne brzmienie tytułu, albo NULL, jeśli nie ma tytułu ani na poziomie kolekcji, ani produktu
+  function full_title_or_null() {
+    $clt = $this->collection_level_title();
     $plt = $this->product_level_title();
-    if (isset($plt)) {
-      if ($res != "") {
-        if (substr($res,strlen($res)-1, 1) != ".") {
-          $res .= ".";
-        }
-        $res .= " " . $plt;
-      } else {
-        $res = $plt;
+
+    if (isset($clt) && isset($plt)) {
+      if (substr($clt,strlen($clt)-1, 1) != ".") {
+        $clt .= ".";
       }
+      return $clt . " " . $plt;
     }
-    return $res;
+    return isset($clt) ? $clt : $plt;
   }
 
   //! @brief instancja tytułu - na poziomie produktu
@@ -1336,7 +1878,7 @@ class ElibriTitleDetail {
   //! @return String albo NULL, jeśli brakuje danych
   function product_level_title() {
     $cl = $this->product_level();
-    if (isset($cl)) return $cl->full_title(); else return NULL;
+    if (isset($cl) && isset($cl->title)) return $cl->full_title(); else return NULL;
   }
 
   //! @brief instancja tytułu - poziom kolekcji
@@ -1352,11 +1894,19 @@ class ElibriTitleDetail {
   //! @return String albo NULL, jeśli brakuje tytułu na poziomie kolekcji
   function collection_level_title() {
     $cl = $this->collection_level();
-    if (isset($cl)) return $cl->full_title(); else return NULL;
+    if (isset($cl) && isset($cl->title)) return $cl->full_title(); else return NULL;
+  }
+
+  //! @brief element z nazwą serii i numerem w serii - dla tytułu elementu Collection
+  //! @return instancja ElibriTitleElement z poziomu kolekcji, a gdy takiego nie ma - pierwszy element; NULL, jeśli tytuł nie ma elementów
+  function series_level() {
+    $cl = $this->collection_level();
+    if (isset($cl)) return $cl;
+    return count($this->elements) > 0 ? $this->elements[0] : NULL;
   }
 }
 
-//! Informacja o kolekcji - czyli jak gdyby serii, która jest częścią tytułu
+//! Informacja o serii, czyli kolekcji wydawniczej (element Collection), np. lektury szkolne
 class ElibriCollection {
 
   //! zawsze '10' - patrz ElibriDictCollectionType
@@ -1373,16 +1923,13 @@ class ElibriCollection {
 
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->type = $xml_fragment->getElementsByTagName("CollectionType")->item(0)->nodeValue;
-    foreach ($xml_fragment->getElementsByTagName("CollectionIdentifier") as $identifier) {
-      if (FirstNodeValue::get($identifier, "CollectionIDType") == "02") {
-        $this->issn = FirstNodeValue::get($identifier, "IDValue");
-      }
+    $this->type = ElibriXml::value($xml_fragment, "CollectionType");
+    $this->issn = ElibriXml::selectValue($xml_fragment, "CollectionIdentifier", "CollectionIDType", "02", "IDValue");
+    $xtitle_detail = ElibriXml::node($xml_fragment, "TitleDetail");
+    if ($xtitle_detail) {
+      $this->title_detail = new ElibriTitleDetail($xtitle_detail);
     }
-    $this->title_detail = new ElibriTitleDetail($xml_fragment->getElementsByTagName("TitleDetail")->item(0));
-    if (ElibriDictCollectionType::byCode($this->type)) {
-      $this->type_name = ElibriDictCollectionType::byCode($this->type)->const_name;
-    }
+    $this->type_name = ElibriSpec::name('CollectionType', $this->type);
   }
 
 
@@ -1406,7 +1953,7 @@ class ElibriContributor extends ElibriAnnotatedObject {
   //! pełne imię i nazwisko osoby - pole to zawsze jest obecne
   public $person_name;
 
-  //! dotyczy tylko tłumacza - z jakiego języka nastąpiło tłumaczenie
+  //! z jakiego języka nastąpiło tłumaczenie - najczęściej u tłumacza, ale odczytywane dla każdej roli
   public $from_language;
 
   //! tytuł naukowy
@@ -1444,6 +1991,9 @@ class ElibriContributor extends ElibriAnnotatedObject {
   //! czy jest to głos wygenerowany przez AI?
   public $ai_generated_voice;
 
+  //! rodzaj głosu wygenerowanego przez AI opisowo, np. 'Głos syntetyzowany - męski'; NULL, jeśli to nie jest głos AI
+  public $ai_voice_description;
+
   //! nazwa głosu, jeśli zostało użyte AI
   public $voice_name;
 
@@ -1464,42 +2014,67 @@ class ElibriContributor extends ElibriAnnotatedObject {
 
     parent::__construct($xml_fragment);
 
-    $this->number = FirstNodeValue::getChild($xml_fragment, "SequenceNumber");
-    $this->role = FirstNodeValue::getChild($xml_fragment, "ContributorRole");
-    if (ElibriDictContributorRole::byCode($this->role)) {
-      $this->role_name = ElibriDictContributorRole::byCode($this->role)->const_name;
-    }
-    if ($this->role == ElibriDictContributorRole::TRANSLATOR) {
-      $this->from_language = FirstNodeValue::getChild($xml_fragment, "FromLanguage");
-    }
-    $this->person_name = FirstNodeValue::getChild($xml_fragment, "PersonName");
-    $this->titles_before_names = FirstNodeValue::getChild($xml_fragment, "TitlesBeforeNames");
-    $this->names_before_key = FirstNodeValue::getChild($xml_fragment, "NamesBeforeKey");
-    $this->prefix_to_key = FirstNodeValue::getChild($xml_fragment, "PrefixToKey");
-    $this->key_names = FirstNodeValue::getChild($xml_fragment, "KeyNames");
-    $this->names_after_key = FirstNodeValue::getChild($xml_fragment, "NamesAfterKey");
-    $this->biographical_note = FirstNodeValue::getChild($xml_fragment, "BiographicalNote");
-    $this->unnamed_persons = FirstNodeValue::getChild($xml_fragment, "UnnamedPersons");
+    $this->number = ElibriXml::value($xml_fragment, "SequenceNumber");
+    $this->role = ElibriXml::value($xml_fragment, "ContributorRole");
+    $this->role_name = ElibriSpec::name('ContributorRole', $this->role);
+    $this->from_language = ElibriXml::value($xml_fragment, "FromLanguage");
+    $this->person_name = ElibriXml::value($xml_fragment, "PersonName");
+    $this->titles_before_names = ElibriXml::value($xml_fragment, "TitlesBeforeNames");
+    $this->names_before_key = ElibriXml::value($xml_fragment, "NamesBeforeKey");
+    $this->prefix_to_key = ElibriXml::value($xml_fragment, "PrefixToKey");
+    $this->key_names = ElibriXml::value($xml_fragment, "KeyNames");
+    $this->names_after_key = ElibriXml::value($xml_fragment, "NamesAfterKey");
+    $this->biographical_note = ElibriXml::value($xml_fragment, "BiographicalNote");
+    $this->unnamed_persons = ElibriXml::value($xml_fragment, "UnnamedPersons");
     $this->ai_generated_voice = in_array($this->unnamed_persons, array(
       ElibriDictUnnamedPersons::SYNTHESISED_VOICE_MALE,
       ElibriDictUnnamedPersons::SYNTHESISED_VOICE_FEMALE,
       ElibriDictUnnamedPersons::SYNTHESISED_VOICE_UNSPECIFIED,
       ElibriDictUnnamedPersons::SYNTHESISED_VOICE_BASED_ON_REAL_VOICE,
     ), true);
+    if ($this->ai_generated_voice) {
+      $this->ai_voice_description = ElibriSpec::description('UnnamedPersons', $this->unnamed_persons);
+    }
     $this->ai = $this->ai_generated_voice || $this->unnamed_persons === ElibriDictUnnamedPersons::AI;
     $this->various_persons = $this->unnamed_persons === ElibriDictUnnamedPersons::VARIOUS_AUTHORS;
 
-    foreach ($xml_fragment->getElementsByTagName("NameIdentifier") as $identifier_fragment) {
+    foreach (ElibriXml::nodes($xml_fragment, "NameIdentifier") as $identifier_fragment) {
       $identifier = new ElibriNameIdentifier($identifier_fragment);
       $this->name_identifiers[] = $identifier;
-      if ($identifier->type == ElibriDictNameIdentifierType::ISNI) $this->isni = $identifier->value;
-      if ($identifier->type == ElibriDictNameIdentifierType::VIAF) $this->viaf = $identifier->value;
+      if ($identifier->type === ElibriDictNameIdentifierType::ISNI && $this->isni === NULL) $this->isni = $identifier->value;
+      if ($identifier->type === ElibriDictNameIdentifierType::VIAF && $this->viaf === NULL) $this->viaf = $identifier->value;
     }
 
     $this->alternative_names = ElibriAlternativeNames::get($xml_fragment);
     $this->voice_name = ElibriAlternativeNames::voiceName($xml_fragment);
 
 
+  }
+
+  //! Dane w kształcie opisanym w specyfikacji parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+  function to_spec_array() {
+    return ElibriSpec::annotation($this) + array(
+      "number" => ElibriXml::number($this->number),
+      "role" => $this->role,
+      "role_name" => $this->role_name,
+      "from_language" => $this->from_language,
+      "person_name" => $this->person_name,
+      "titles_before_names" => $this->titles_before_names,
+      "names_before_key" => $this->names_before_key,
+      "prefix_to_key" => $this->prefix_to_key,
+      "key_names" => $this->key_names,
+      "names_after_key" => $this->names_after_key,
+      "biographical_note" => $this->biographical_note,
+      "unnamed_persons" => $this->unnamed_persons,
+      "various_persons" => $this->various_persons,
+      "ai" => $this->ai,
+      "ai_generated_voice" => $this->ai_generated_voice,
+      "ai_voice_description" => $this->ai_voice_description,
+      "voice_name" => $this->voice_name,
+      "isni" => $this->isni,
+      "viaf" => $this->viaf,
+      "alternative_names" => $this->alternative_names,
+    );
   }
 }
 
@@ -1510,11 +2085,17 @@ class ElibriAlternativeNames {
   //! NameType 00 - nieokreślony rodzaj nazwy, czyli inny zapis imienia i nazwiska
   const UNSPECIFIED = '00';
 
-  public static function get($xml_fragment) {
+  //! @brief inne zapisy nazwy - AlternativeName z NameType 00
+  //! @param $with_corporate_names czy odczytać także inne zapisy nazwy organizacji (CorporateName)
+  public static function get($xml_fragment, $with_corporate_names = false) {
     $names = array();
-    foreach ($xml_fragment->getElementsByTagName("AlternativeName") as $alternative_name) {
-      if (FirstNodeValue::getChild($alternative_name, "NameType") == self::UNSPECIFIED) {
-        $names[] = FirstNodeValue::getChild($alternative_name, "PersonName");
+    foreach (ElibriXml::nodes($xml_fragment, "AlternativeName") as $alternative_name) {
+      if (ElibriXml::value($alternative_name, "NameType") === self::UNSPECIFIED) {
+        $name = ElibriXml::value($alternative_name, "PersonName");
+        if ($name === NULL && $with_corporate_names) {
+          $name = ElibriXml::value($alternative_name, "CorporateName");
+        }
+        $names[] = $name;
       }
     }
     return $names;
@@ -1522,9 +2103,9 @@ class ElibriAlternativeNames {
 
   //! nazwa głosu AI - AlternativeName z NameType 07 (postać fikcyjna) albo 04 (prawdziwe nazwisko aktora)
   public static function voiceName($xml_fragment) {
-    foreach ($xml_fragment->getElementsByTagName("AlternativeName") as $alternative_name) {
-      if (FirstNodeValue::getChild($alternative_name, "NameType") != self::UNSPECIFIED) {
-        return FirstNodeValue::getChild($alternative_name, "PersonName");
+    foreach (ElibriXml::nodes($xml_fragment, "AlternativeName") as $alternative_name) {
+      if (ElibriXml::value($alternative_name, "NameType") !== self::UNSPECIFIED) {
+        return ElibriXml::value($alternative_name, "PersonName");
       }
     }
   }
@@ -1544,11 +2125,9 @@ class ElibriNameIdentifier {
 
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->type = FirstNodeValue::get($xml_fragment, "NameIDType");
-    if (ElibriDictNameIdentifierType::byCode($this->type)) {
-      $this->type_name = ElibriDictNameIdentifierType::byCode($this->type)->const_name;
-    }
-    $this->value = FirstNodeValue::get($xml_fragment, "IDValue");
+    $this->type = ElibriXml::value($xml_fragment, "NameIDType");
+    $this->type_name = ElibriSpec::name('NameIdentifierType', $this->type);
+    $this->value = ElibriXml::value($xml_fragment, "IDValue");
   }
 }
 
@@ -1561,19 +2140,24 @@ class ElibriNameAsSubject {
   //! nazwa organizacji, NULL dla osoby
   public $corporate_name;
 
-  //! inne znane zapisy imienia i nazwiska, np. array('Marie Curie')
+  //! inne znane zapisy imienia i nazwiska albo nazwy organizacji, np. array('Marie Curie')
   public $alternative_names = array();
 
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->person_name = FirstNodeValue::getChild($xml_fragment, "PersonName");
-    $this->corporate_name = FirstNodeValue::getChild($xml_fragment, "CorporateName");
-    $this->alternative_names = ElibriAlternativeNames::get($xml_fragment);
+    $this->person_name = ElibriXml::value($xml_fragment, "PersonName");
+    $this->corporate_name = ElibriXml::value($xml_fragment, "CorporateName");
+    $this->alternative_names = ElibriAlternativeNames::get($xml_fragment, true);
   }
 
   //! czy tematem jest osoba (a nie organizacja)?
   function is_person() {
     return isset($this->person_name);
+  }
+
+  //! Dane w kształcie opisanym w specyfikacji parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+  function to_spec_array() {
+    return array("person_name" => $this->person_name, "corporate_name" => $this->corporate_name, "alternative_names" => $this->alternative_names);
   }
 }
 
@@ -1589,17 +2173,20 @@ class ElibriLanguage {
   //! kontekst w postaci Stringa - np. 'LANGUAGE_OF_TEXT'
   public $role_name;
 
-  //! język - po polsku - patrz ElibriDictLanguageCode, np. 'polski'
+  //! język - po polsku - patrz ElibriDictLanguageCode, np. 'polski'; NULL dla kodu spoza słownika
   public $language;
 
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->role = $xml_fragment->getElementsByTagName("LanguageRole")->item(0)->nodeValue;
-    $this->code = $xml_fragment->getElementsByTagName("LanguageCode")->item(0)->nodeValue;
-    if (ElibriDictLanguageRole::byCode($this->role)) {
-      $this->role_name = ElibriDictLanguageRole::byCode($this->role)->const_name;
-    }
-    $this->language = ElibriDictLanguageCode::byCode($this->code)->name["pl"];
+    $this->role = ElibriXml::value($xml_fragment, "LanguageRole");
+    $this->code = ElibriXml::value($xml_fragment, "LanguageCode");
+    $this->role_name = ElibriSpec::name('LanguageRole', $this->role);
+    $this->language = ElibriSpec::description('LanguageCode', $this->code);
+  }
+
+  //! Dane w kształcie opisanym w specyfikacji parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+  function to_spec_array() {
+    return array("role" => $this->role, "role_name" => $this->role_name, "code" => $this->code, "language" => $this->language);
   }
 }
 
@@ -1623,17 +2210,12 @@ class ElibriExtent {
 
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->type = FirstNodeValue::get($xml_fragment, "ExtentType");
-    $this->value = FirstNodeValue::get($xml_fragment, "ExtentValue");
-    $this->unit = FirstNodeValue::get($xml_fragment, "ExtentUnit");
+    $this->type = ElibriXml::value($xml_fragment, "ExtentType");
+    $this->value = ElibriXml::value($xml_fragment, "ExtentValue");
+    $this->unit = ElibriXml::value($xml_fragment, "ExtentUnit");
 
-    if (ElibriDictExtentType::byCode($this->type)) {
-      $this->type_name = ElibriDictExtentType::byCode($this->type)->const_name;
-    }
-    if (ElibriDictExtentUnit::byCode($this->unit)) {
-      $this->unit_name = ElibriDictExtentUnit::byCode($this->unit)->const_name;
-    }
-
+    $this->type_name = ElibriSpec::name('ExtentType', $this->type);
+    $this->unit_name = ElibriSpec::name('ExtentUnit', $this->unit);
   }
 }
 
@@ -1644,21 +2226,27 @@ class ElibriSubject {
   public $scheme_name;
   public $scheme_version;
   public $code;
+
+  //! pierwszy opis kategorii (SubjectHeadingText) - patrz $heading_texts
   public $heading_text;
+
+  //! wszystkie opisy kategorii (SubjectHeadingText), np. w kilku językach
+  public $heading_texts = array();
   public $main_subject;
   public $is_thema;
   public $is_keyword;
 
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->main_subject = FirstNodeValue::get($xml_fragment, "MainSubject");
-    $this->scheme_identifier = FirstNodeValue::get($xml_fragment, "SubjectSchemeIdentifier");
-    $this->scheme_name = FirstNodeValue::get($xml_fragment, "SubjectSchemeName");
-    $this->scheme_version = FirstNodeValue::get($xml_fragment, "SubjectSchemeVersion");
-    $this->code = FirstNodeValue::get($xml_fragment, "SubjectCode");
-    $this->heading_text = FirstNodeValue::get($xml_fragment, "SubjectHeadingText");
-    $this->is_thema = (($this->scheme_identifier >= 93) && ($this->scheme_identifier <= 99));
-    $this->is_keyword = ($this->scheme_identifier == ElibriDictSubjectSchemeIdentifier::KEYWORDS);
+    $this->main_subject = ElibriXml::value($xml_fragment, "MainSubject");
+    $this->scheme_identifier = ElibriXml::value($xml_fragment, "SubjectSchemeIdentifier");
+    $this->scheme_name = ElibriXml::value($xml_fragment, "SubjectSchemeName");
+    $this->scheme_version = ElibriXml::value($xml_fragment, "SubjectSchemeVersion");
+    $this->code = ElibriXml::value($xml_fragment, "SubjectCode");
+    $this->heading_texts = ElibriXml::values($xml_fragment, "SubjectHeadingText");
+    $this->heading_text = count($this->heading_texts) > 0 ? $this->heading_texts[0] : NULL;
+    $this->is_thema = in_array($this->scheme_identifier, array("93", "94", "95", "96", "97", "98", "99"), true);
+    $this->is_keyword = ($this->scheme_identifier === ElibriDictSubjectSchemeIdentifier::KEYWORDS);
   }
 }
 
@@ -1682,15 +2270,11 @@ class ElibriAudienceRange {
 
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->qualifier = $xml_fragment->getElementsByTagName("AudienceRangeQualifier")->item(0)->nodeValue;
-    if (ElibriDictAudienceRangeQualifier::byCode($this->qualifier)) {
-      $this->qulifier_name = ElibriDictAudienceRangeQualifier::byCode($this->qualifier)->const_name;
-    }
-    $this->precision = $xml_fragment->getElementsByTagName("AudienceRangePrecision")->item(0)->nodeValue;
-    if (ElibriDictAudienceRangePrecision::byCode($this->precision)) {
-      $this->precision_name = ElibriDictAudienceRangePrecision::byCode($this->precision)->const_name;
-    }
-    $this->value = $xml_fragment->getElementsByTagName("AudienceRangeValue")->item(0)->nodeValue;
+    $this->qualifier = ElibriXml::value($xml_fragment, "AudienceRangeQualifier");
+    $this->qulifier_name = ElibriSpec::name('AudienceRangeQualifier', $this->qualifier);
+    $this->precision = ElibriXml::value($xml_fragment, "AudienceRangePrecision");
+    $this->precision_name = ElibriSpec::name('AudienceRangePrecision', $this->precision);
+    $this->value = ElibriXml::value($xml_fragment, "AudienceRangeValue");
   }
 }
 
@@ -1709,6 +2293,9 @@ class ElibriTextContent extends ElibriAnnotatedObject {
   //! treść
   public $text;
 
+  //! treść w języku angielskim, jeśli wydawca podał ją obok tekstu podstawowego; inaczej NULL
+  public $text_eng;
+
   //! rodzaj tekstu jako string, np. 'MAIN_DESCRIPTION'
   public $type_name;
 
@@ -1719,17 +2306,26 @@ class ElibriTextContent extends ElibriAnnotatedObject {
   function __construct($xml_fragment) {
     parent::__construct($xml_fragment);
 
-    $this->type = FirstNodeValue::get($xml_fragment, "TextType");
-    if (ElibriDictOtherTextType::byCode($this->type)) {
-      $this->type_name = ElibriDictOtherTextType::byCode($this->type)->const_name;
-    }
-    $this->text = trim(FirstNodeValue::get($xml_fragment, "Text"));
-    $this->author = FirstNodeValue::get($xml_fragment, "TextAuthor");
+    $this->type = ElibriXml::value($xml_fragment, "TextType");
+    $this->type_name = ElibriSpec::name('OtherTextType', $this->type);
 
-    $this->audience = $xml_fragment->getElementsByTagName("ContentAudience")->item(0)->nodeValue;
-    if (ElibriDictContentAudience::byCode($this->audience)) {
-      $this->audience_name = ElibriDictContentAudience::byCode($this->audience)->const_name;
+    $texts = ElibriXml::nodes($xml_fragment, "Text");
+    foreach ($texts as $index => $text) {
+      if ($index == 0) {
+        $this->text = ElibriXml::text($text);
+      } else if ($this->text_eng === NULL && $text->getAttribute("language") === "eng") {
+        $this->text_eng = ElibriXml::text($text);
+      }
     }
+    $this->author = ElibriXml::value($xml_fragment, "TextAuthor");
+
+    $this->audience = ElibriXml::value($xml_fragment, "ContentAudience");
+    $this->audience_name = ElibriSpec::name('ContentAudience', $this->audience);
+  }
+
+  //! Dane w kształcie opisanym w specyfikacji parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+  function to_spec_array() {
+    return ElibriSpec::annotation($this) + array("text" => $this->text, "text_eng" => $this->text_eng);
   }
 }
 
@@ -1751,6 +2347,12 @@ class ElibriSupportingResource extends ElibriAnnotatedObject {
   //! URL z plikiem - do ściągnięcia
   public $link;
 
+  //! md5 pliku, jeśli jest znane
+  public $md5;
+
+  //! wielkość pliku w bajtach, jako liczba, jeśli jest znana
+  public $file_size;
+
   //! rodzaj zawartości - jako string, np. 'FRONT_COVER'
   public $content_type_name;
 
@@ -1767,27 +2369,44 @@ class ElibriSupportingResource extends ElibriAnnotatedObject {
   function __construct($xml_fragment) {
     parent::__construct($xml_fragment);
 
-    $this->content_type = $xml_fragment->getElementsByTagName("ResourceContentType")->item(0)->nodeValue;
-    if (ElibriDictResourceContentType::byCode($this->content_type)) {
-      $this->content_type_name = ElibriDictResourceContentType::byCode($this->content_type)->const_name;
-    }
+    $this->content_type = ElibriXml::value($xml_fragment, "ResourceContentType");
+    $this->content_type_name = ElibriSpec::name('ResourceContentType', $this->content_type);
 
-    $this->audience = $xml_fragment->getElementsByTagName("ContentAudience")->item(0)->nodeValue;
-    if (ElibriDictContentAudience::byCode($this->audience)) {
-      $this->audience_name = ElibriDictContentAudience::byCode($this->audience)->const_name;
-    }
+    $this->audience = ElibriXml::value($xml_fragment, "ContentAudience");
+    $this->audience_name = ElibriSpec::name('ContentAudience', $this->audience);
 
-    $this->mode = $xml_fragment->getElementsByTagName("ResourceMode")->item(0)->nodeValue;
-    if (ElibriDictResourceMode::byCode($this->mode)) {
-      $this->mode_name = ElibriDictResourceMode::byCode($this->mode)->const_name;
-    }
+    $this->mode = ElibriXml::value($xml_fragment, "ResourceMode");
+    $this->mode_name = ElibriSpec::name('ResourceMode', $this->mode);
 
-    $this->form = $xml_fragment->getElementsByTagName("ResourceVersion")->item(0)->getElementsByTagName("ResourceForm")->item(0)->nodeValue;
-    if (ElibriDictResourceForm::byCode($this->form)) {
-      $this->form_name = ElibriDictResourceForm::byCode($this->form)->const_name;
-    }
+    //dane pliku pochodzą z pierwszego ResourceVersion
+    $version = ElibriXml::node($xml_fragment, "ResourceVersion");
+    $this->form = ElibriXml::value($version, "ResourceForm");
+    $this->form_name = ElibriSpec::name('ResourceForm', $this->form);
+    $this->link = ElibriXml::value($version, "ResourceLink");
+    $this->md5 = ElibriXml::selectValue($version, "ResourceVersionFeature", "ResourceVersionFeatureType",
+                                        ElibriDictResourceVersionFeatureType::MD5_HASH_VALUE, "FeatureValue");
+    $this->file_size = ElibriXml::number(ElibriXml::selectValue($version, "ResourceVersionFeature", "ResourceVersionFeatureType",
+                                                               ElibriDictResourceVersionFeatureType::SIZE_IN_BYTES, "FeatureValue"));
+  }
 
-    $this->link = $xml_fragment->getElementsByTagName("ResourceVersion")->item(0)->getElementsByTagName("ResourceLink")->item(0)->nodeValue;
+  //! Dane w kształcie opisanym w specyfikacji parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+  function to_spec_array() {
+    return ElibriSpec::annotation($this) + array(
+      "content_type" => $this->content_type,
+      "content_type_name" => $this->content_type_name,
+      "mode" => $this->mode,
+      "mode_name" => $this->mode_name,
+      "form" => $this->form,
+      "form_name" => $this->form_name,
+      "link" => $this->link,
+      "md5" => $this->md5,
+      "file_size" => $this->file_size,
+    );
+  }
+
+  //! Dane okładki w kształcie opisanym w specyfikacji parsera ONIX (pole front_cover)
+  function to_front_cover_spec_array() {
+    return ElibriSpec::annotation($this) + array("link" => $this->link, "md5" => $this->md5, "file_size" => $this->file_size);
   }
 }
 
@@ -1797,9 +2416,13 @@ class ElibriImprint {
   //! Nazwa imprintu
   public $name;
 
+  //! numeryczne ID imprintu w systemie Elibri
+  public $id;
+
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->name = FirstNodeValue::get($xml_fragment, "ImprintName");
+    $this->name = ElibriXml::value($xml_fragment, "ImprintName");
+    $this->id = ElibriXml::number(ElibriXml::value($xml_fragment, "ImprintIdentifier/IDValue"));
   }
 }
 
@@ -1815,15 +2438,19 @@ class ElibriPublisher {
   //! numeryczne ID wydawnictwa w systemie Elibri
   public $id;
 
+  //! adres strony www wydawnictwa
+  public $website;
+
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
 
-    $this->role = FirstNodeValue::get($xml_fragment, "PublishingRole");
-    $this->name = FirstNodeValue::get($xml_fragment, "PublisherName");
-    $identifier_nodes = $xml_fragment->getElementsByTagName("PublisherIdentifier");
-    if ($identifier_nodes->length > 0) {
-      $this->id = FirstNodeValue::get($xml_fragment->getElementsByTagName("PublisherIdentifier")->item(0), "IDValue", true);
+    $this->role = ElibriXml::value($xml_fragment, "PublishingRole");
+    $this->name = ElibriXml::value($xml_fragment, "PublisherName");
+    $id = ElibriXml::value($xml_fragment, "PublisherIdentifier/IDValue");
+    if ($id !== NULL) {
+      $this->id = intval($id);
     }
+    $this->website = ElibriXml::value($xml_fragment, "Website/WebsiteLink");
   }
 }
 
@@ -1834,19 +2461,33 @@ class ElibriPublishingDate {
   public $date;
 
   public $format_name;
-  public $parsed;
+
+  //! data rozbita na części: array(rok, miesiąc, dzień), array(rok, miesiąc) albo array(rok); pusta tablica dla innych formatów daty
+  public $parsed = array();
 
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->role = FirstNodeValue::get($xml_fragment, "PublishingDateRole");
-    $date_elements = $xml_fragment->getElementsByTagName("Date");
-    if ($date_elements->length > 0) {
-      $this->format = $date_elements->item(0)->getAttribute("dateformat");
-      $this->date = $date_elements->item(0)->nodeValue;
-      if (ElibriDictDateFormat::byCode($this->format)) {
-        $this->format_name = ElibriDictDateFormat::byCode($this->format)->const_name;
+    $this->role = ElibriXml::value($xml_fragment, "PublishingDateRole");
+    $date_element = ElibriXml::node($xml_fragment, "Date");
+    if ($date_element) {
+      //format daty jest w atrybucie dateformat, a gdy go nie ma - w elemencie DateFormat
+      $this->format = ElibriXml::attribute($date_element, "dateformat");
+      if ($this->format === NULL) {
+        $this->format = ElibriXml::value($xml_fragment, "DateFormat");
       }
-      $this->parsed =  ElibriPublishingDate::parseDate($this->date, $this->format_name);
+      $this->date = ElibriXml::text($date_element);
+      $this->format_name = ElibriSpec::name('DateFormat', $this->format);
+
+      $lengths = array(ElibriDictDateFormat::YYYYMMDD => array(4, 2, 2), ElibriDictDateFormat::YYYYMM => array(4, 2), ElibriDictDateFormat::YYYY => array(4));
+      if (isset($lengths[$this->format])) {
+        $start = 0;
+        foreach ($lengths[$this->format] as $length) {
+          if (strlen($this->date) >= $start + $length) {
+            $this->parsed[] = substr($this->date, $start, $length);
+          }
+          $start += $length;
+        }
+      }
     }
   }
 
@@ -1859,6 +2500,32 @@ class ElibriPublishingDate {
     }
   }
 
+  //! Dane w kształcie opisanym w specyfikacji parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+  function to_spec_array() {
+    return array("format" => $this->format, "format_name" => $this->format_name, "date" => $this->date, "parsed" => $this->parsed);
+  }
+
+}
+
+//! Identyfikator sieci, która ma wyłączność na sprzedaż produktu
+class ElibriSalesOutletIdentifier {
+
+  //! rodzaj identyfikatora (kod ONIX, lista 102), np. '03' - identyfikator z listy ONIX-a
+  public $type;
+
+  //! wartość identyfikatora, np. 'EMP'
+  public $value;
+
+  //! Konstruuj obiekt na bazie fragmentu xml-a
+  function __construct($xml_fragment) {
+    $this->type = ElibriXml::value($xml_fragment, "SalesOutletIDType");
+    $this->value = ElibriXml::value($xml_fragment, "IDValue");
+  }
+
+  //! Dane w kształcie opisanym w specyfikacji parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+  function to_spec_array() {
+    return array("type" => $this->type, "value" => $this->value);
+  }
 }
 
 //! Informacja o restrykcji w sprzedaży, np. dwutygodniowej wyłączności w empiku
@@ -1867,13 +2534,16 @@ class ElibriSalesRestriction {
   //! Rodzaj wyłączności (kod ONIX) - patrz ElibriDictSalesRestrictionType (zawsze RETAILER_EXCLUSIVE = '04')
   public $type;
 
-  //! Nazwa sieci, która posiada wyłączność
+  //! Nazwa sieci, która posiada wyłączność; NULL, jeśli sieć jest wskazana tylko identyfikatorem ($outlet_identifier)
   public $outlet_name;
 
-  //! Data końca wyłączności, jako YYYYMMDD
+  //! Identyfikator sieci, która posiada wyłączność - instancja ElibriSalesOutletIdentifier albo NULL
+  public $outlet_identifier;
+
+  //! Data końca wyłączności, jako YYYYMMDD; NULL, jeśli wyłączność jest bezterminowa
   public $end_date;
 
-  //! Data końca wyłączności, jako instancja DateTime
+  //! Data końca wyłączności, jako instancja DateTime; NULL, jeśli wyłączność jest bezterminowa
   public $end_date_as_datetime;
 
   //! Rodzaj wyłączności jako String - zawsze RETAILER_EXCLUSIVE
@@ -1881,13 +2551,47 @@ class ElibriSalesRestriction {
 
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->type = $xml_fragment->getElementsByTagName("SalesRestrictionType")->item(0)->nodeValue;
-    if (ElibriDictSalesRestrictionType::byCode($this->type)) {
-      $this->type_name = ElibriDictSalesRestrictionType::byCode($this->type)->const_name;
+    $this->type = ElibriXml::value($xml_fragment, "SalesRestrictionType");
+    $this->type_name = ElibriSpec::name('SalesRestrictionType', $this->type);
+    $this->outlet_name = ElibriXml::value($xml_fragment, "SalesOutlet/SalesOutletName");
+    $xidentifier = ElibriXml::node($xml_fragment, "SalesOutlet/SalesOutletIdentifier");
+    if ($xidentifier) {
+      $this->outlet_identifier = new ElibriSalesOutletIdentifier($xidentifier);
     }
-    $this->outlet_name = $xml_fragment->getElementsByTagName("SalesOutlet")->item(0)->getElementsByTagName("SalesOutletName")->item(0)->nodeValue;
-    $this->end_date = $xml_fragment->getElementsByTagName("EndDate")->item(0)->nodeValue;
-    $this->end_date_as_datetime = ElibriDate::create(substr($this->end_date, 0, 4) . "-" . substr($this->end_date, 4, 2) . "-" . substr($this->end_date, 6, 2));
+    $this->end_date = ElibriXml::value($xml_fragment, "EndDate");
+    $this->end_date_as_datetime = ElibriDate::fromOnix($this->end_date);
+  }
+
+  //! Dane w kształcie opisanym w specyfikacji parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+  function to_spec_array() {
+    return array(
+      "type" => $this->type,
+      "type_name" => $this->type_name,
+      "outlet_name" => $this->outlet_name,
+      "outlet_identifier" => ElibriSpec::optional($this->outlet_identifier),
+      "end_date" => $this->end_date,
+    );
+  }
+}
+
+//! Licencja, na której udostępniony jest produkt, np. Creative Commons
+class ElibriEpubLicense {
+
+  //! nazwa licencji, np. 'CC BY 4.0'
+  public $name;
+
+  //! link do treści licencji
+  public $link;
+
+  //! Konstruuj obiekt na bazie fragmentu xml-a
+  function __construct($xml_fragment) {
+    $this->name = ElibriXml::value($xml_fragment, "EpubLicenseName");
+    $this->link = ElibriXml::value($xml_fragment, "EpubLicenseExpression/EpubLicenseExpressionLink");
+  }
+
+  //! Dane w kształcie opisanym w specyfikacji parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+  function to_spec_array() {
+    return array("name" => $this->name, "link" => $this->link);
   }
 }
 
@@ -1900,7 +2604,7 @@ class ElibriExcerptInfo {
   //! rodzaj pliku, przybiera następujące wartości: mobi_excerpt, epub_excerpt, pdf_excerpt, mp3_excerpt
   public $file_type;
 
-  //! numeryczne id pliku w elibri
+  //! numeryczne id pliku w elibri; NULL dla pliku przechowywanego na innym serwerze
   public $id;
 
   //! md5 pliku
@@ -1913,30 +2617,35 @@ class ElibriExcerptInfo {
   public $link;
 
   function __construct($node) {
+    $this->md5 = ElibriXml::selectValue($node, "ResourceVersionFeature", "ResourceVersionFeatureType",
+                                        ElibriDictResourceVersionFeatureType::MD5_HASH_VALUE, "FeatureValue");
+    $this->file_size = ElibriXml::selectValue($node, "ResourceVersionFeature", "ResourceVersionFeatureType",
+                                              ElibriDictResourceVersionFeatureType::SIZE_IN_BYTES, "FeatureValue");
 
-    foreach ($node->getElementsByTagName("ResourceVersionFeature") as $feature) {
-      $feature_type = $feature->getElementsByTagName("ResourceVersionFeatureType")->item(0)->nodeValue;
-      $feature_value = $feature->getElementsByTagName("FeatureValue")->item(0)->nodeValue;
-
-      if ($feature_type == ElibriDictResourceVersionFeatureType::MD5_HASH_VALUE) {
-        $this->md5 = $feature_value;
-      } else if ($feature_type == ElibriDictResourceVersionFeatureType::SIZE_IN_BYTES) {
-        $this->file_size = $feature_value;
-      }
-    }
-
-    $this->link = $node->getElementsByTagName("ResourceLink")->item(0)->nodeValue;
-    $parts = explode(".", $this->link);
+    $this->link = ElibriXml::value($node, "ResourceLink");
+    $parts = explode(".", (string) $this->link);
     $this->file_type = end($parts) . "_excerpt";
-    $parts = explode("/", $this->link);
-    $this->id = $parts[4];
 
-    foreach ($node->getElementsbyTagName("ContentDate") as $daten) {
-      if ($daten->getElementsByTagName("ContentDateRole")->item(0)->nodeValue == ElibriDictContentDateRole::LAST_UPDATED) {
-       $date = ElibriPublishingDate::parseDate($node->getElementsByTagName("Date")->item(0)->nodeValue, 'YYYYMMDDTHHMM');
-       $this->updated_at = new DateTime($date[0] . "-" . $date[1] . "-" . $date[2] . " " . $date[3] . ":" . $date[4] . "  +00:00");
-      }
+    //id pliku jest piątą częścią linku, np. https://www.elibri.com.pl/excerpt/366213/...
+    $parts = explode("/", (string) $this->link);
+    if (isset($parts[4]) && ElibriXml::number($parts[4]) !== NULL) {
+      $this->id = $parts[4];
     }
+
+    $this->updated_at = ElibriDate::timestampFromOnix(
+      ElibriXml::selectValue($node, "ContentDate", "ContentDateRole", ElibriDictContentDateRole::LAST_UPDATED, "Date"), "UTC");
+  }
+
+  //! Dane w kształcie opisanym w specyfikacji parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+  function to_spec_array() {
+    return array(
+      "id" => ElibriXml::number($this->id),
+      "file_type" => $this->file_type,
+      "file_size" => ElibriXml::number($this->file_size),
+      "md5" => $this->md5,
+      "link" => $this->link,
+      "updated_at" => ElibriSpec::fileDate($this->updated_at),
+    );
   }
 }
 
@@ -1959,39 +2668,32 @@ class ElibriFileInfo {
 
   function __construct($node) {
 
-    if ($node->getElementsByTagName("ResourceFileLink")->length > 0) {
-      $ext = pathinfo($node->getElementsByTagName("ResourceFileLink")->item(0)->nodeValue, PATHINFO_EXTENSION);
-      if ($ext == "zip") {
-        $this->file_type == "mp3_in_zip";
-      } else {
-        $this->file_type = $ext;
-      }
+    $link = ElibriXml::value($node, "ResourceFileLink");
+    if ($link !== NULL) {
+      $parts = explode(".", $link);
+      $ext = end($parts);
+      $this->file_type = ($ext == "zip") ? "mp3_in_zip" : $ext;
     }
 
-    foreach ($node->getElementsByTagName("ResourceFileFeature") as $feature) {
-      $feature_type = $feature->getElementsByTagName("ResourceFileFeatureType")->item(0)->nodeValue;
-      $feature_value = $feature->getElementsByTagName("ResourceFileFeatureValue")->item(0)->nodeValue;
+    $this->md5 = ElibriXml::selectValue($node, "ResourceFileFeature", "ResourceFileFeatureType",
+                                        ElibriDictResourceFileFeatureType::MD5, "ResourceFileFeatureValue");
+    $this->file_size = ElibriXml::selectValue($node, "ResourceFileFeature", "ResourceFileFeatureType",
+                                              ElibriDictResourceFileFeatureType::EXACT_FILE_SIZE, "ResourceFileFeatureValue");
+    $this->id = ElibriXml::selectValue($node, "ResourceIdentifier", "ResourceIDType", ElibriDictResourceIDType::PROPRIETARY, "IDValue");
 
-      if ($feature_type == ElibriDictResourceFileFeatureType::MD5) {
-        $this->md5 = $feature_value;
-      } else if ($feature_type == ElibriDictResourceFileFeatureType::EXACT_FILE_SIZE) {
-        $this->file_size = $feature_value;
-      }
-    }
+    $this->updated_at = ElibriDate::timestampFromOnix(
+      ElibriXml::selectValue($node, "ResourceFileDate", "ResourceFileDateRole", ElibriDictContentDateRole::LAST_UPDATED, "Date"), "UTC");
+  }
 
-    foreach ($node->getElementsbyTagName("ResourceIdentifier") as $daten) {
-      if ($daten->getElementsByTagName("ResourceIDType")->item(0)->nodeValue == ElibriDictResourceIDType::PROPRIETARY) {
-        $this->id = $node->getElementsByTagName("IDValue")->item(0)->nodeValue;
-      }
-    }
-
-    foreach ($node->getElementsbyTagName("ResourceFileDate") as $daten) {
-      if ($daten->getElementsByTagName("ResourceFileDateRole")->item(0)->nodeValue == ElibriDictContentDateRole::LAST_UPDATED) {
-       $date = ElibriPublishingDate::parseDate($node->getElementsByTagName("Date")->item(0)->nodeValue, 'YYYYMMDDTHHMM');
-       $this->updated_at = new DateTime($date[0] . "-" . $date[1] . "-" . $date[2] . " " . $date[3] . ":" . $date[4] . "  +00:00");
-      }
-    }
-
+  //! Dane w kształcie opisanym w specyfikacji parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+  function to_spec_array() {
+    return array(
+      "id" => ElibriXml::number($this->id),
+      "file_type" => $this->file_type,
+      "file_size" => ElibriXml::number($this->file_size),
+      "md5" => $this->md5,
+      "updated_at" => ElibriSpec::fileDate($this->updated_at),
+    );
   }
 }
 
@@ -2004,10 +2706,9 @@ class ElibriRelatedProduct {
 
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->relation_code = FirstNodeValue::get($xml_fragment, "ProductRelationCode");
-    $ids = $xml_fragment->getElementsByTagName("ProductIdentifier");
+    $this->relation_code = ElibriXml::value($xml_fragment, "ProductRelationCode");
 
-    foreach ($ids as $prid) {
+    foreach (ElibriXml::nodes($xml_fragment, "ProductIdentifier") as $prid) {
       $pid = new ElibriProductIdentifier($prid);
       $this->identifiers[] = $pid;
     }
@@ -2026,6 +2727,9 @@ class ElibriPrice {
 
   public $type;
   public $type_name;
+
+  //! czyja to cena (kod ONIX) - patrz ElibriDictPriceQualifier, np. '05' - cena detaliczna, '10' - cena dla bibliotek; NULL, jeśli nie podano
+  public $qualifier;
   public $minimum_order_quantity;
   public $amount;
   public $currency_code;
@@ -2040,35 +2744,67 @@ class ElibriPrice {
   public $price_date_type;
   public $price_date_value;
 
+  //! rodzaj podatku dokładnie tak, jak w ONIX-ie, np. '01' - $tax_type zawiera ten kod jako liczbę
+  private $tax_type_code;
+
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->type = FirstNodeValue::get($xml_fragment, "PriceType");
-    if (ElibriDictPriceTypeCode::byCode($this->type)) {
-      $this->type_name = ElibriDictPriceTypeCode::byCode($this->type)->const_name;
+    $this->type = ElibriXml::value($xml_fragment, "PriceType");
+    $this->type_name = ElibriSpec::name('PriceTypeCode', $this->type);
+    $this->qualifier = ElibriXml::value($xml_fragment, "PriceQualifier");
+    $minimum_order_quantity = ElibriXml::value($xml_fragment, "MinimumOrderQuantity");
+    if ($minimum_order_quantity !== NULL) {
+      $this->minimum_order_quantity = intval($minimum_order_quantity);
     }
-    $this->minimum_order_quantity = FirstNodeValue::get($xml_fragment, "MinimumOrderQuantity", true);
-    $this->amount = floatval($xml_fragment->getElementsByTagName("PriceAmount")->item(0)->nodeValue);
-    if ($xml_fragment->getElementsByTagName("PriceDate")->length > 0) {
-      $price_date = $xml_fragment->getElementsByTagName("PriceDate")->item(0);
-      $this->price_date_type = FirstNodeValue::get($price_date, "PriceDateRole");
-      $date_value = ElibriPublishingDate::parseDate(FirstNodeValue::get($price_date, "Date"), 'YYYYMMDD');
-      $this->price_date_value = ElibriDate::create($date_value[0] . "-" . $date_value[1] . "-" . $date_value[2]);
+    $amount = ElibriXml::number(ElibriXml::value($xml_fragment, "PriceAmount"));
+    if ($amount !== NULL) {
+      $this->amount = floatval($amount);
+    }
+    $price_date = ElibriXml::node($xml_fragment, "PriceDate");
+    if ($price_date) {
+      $this->price_date_type = ElibriXml::value($price_date, "PriceDateRole");
+      $this->price_date_value = ElibriDate::fromOnix(ElibriXml::value($price_date, "Date"));
     }
 
-    $this->tax_type = intval($xml_fragment->getElementsByTagName("Tax")->item(0)->getElementsByTagName("TaxType")->item(0)->nodeValue);
-    $this->tax_rate_percent = intval($xml_fragment->getElementsByTagName("Tax")->item(0)->getElementsByTagName("TaxRatePercent")->item(0)->nodeValue);
+    $this->tax_type_code = ElibriXml::value($xml_fragment, "Tax/TaxType");
+    if ($this->tax_type_code !== NULL) {
+      $this->tax_type = intval($this->tax_type_code);
+    }
+    $this->tax_rate_percent = ElibriXml::number(ElibriXml::value($xml_fragment, "Tax/TaxRatePercent"));
 
-    if ($this->tax_type == 1) {
+    if ($this->tax_type_code === ElibriDictTaxType::VAT) {
       $this->vat = $this->tax_rate_percent;
     }
 
-    $this->currency_code = FirstNodeValue::get($xml_fragment, "CurrencyCode");
-    $this->printed_on_product = FirstNodeValue::get($xml_fragment, "PrintedOnProduct");
-    if (($this->printed_on_product) && ElibriDictPricePrintedOnProduct::byCode($this->printed_on_product)) {
-      $this->printed_on_product_name = ElibriDictPricePrintedOnProduct::byCode($this->printed_on_product)->const_name;
-    }
-    $this->position_on_product = FirstNodeValue::get($xml_fragment, "PositionOnProduct");
+    $this->currency_code = ElibriXml::value($xml_fragment, "CurrencyCode");
+    $this->printed_on_product = ElibriXml::value($xml_fragment, "PrintedOnProduct");
+    $this->printed_on_product_name = ElibriSpec::name('PricePrintedOnProduct', $this->printed_on_product);
+    $this->position_on_product = ElibriXml::value($xml_fragment, "PositionOnProduct");
 
+  }
+
+  //! czy jest to cena detaliczna brutto (cena okładkowa) - sugerowana cena z podatkiem, bez wskazania odbiorcy albo dla konsumenta
+  function is_consumer_price() {
+    return ($this->type === ElibriDictPriceTypeCode::RRP_WITH_TAX) &&
+           ($this->qualifier === NULL || $this->qualifier === ElibriDictPriceQualifier::CONSUMER_PRICE);
+  }
+
+  //! Dane w kształcie opisanym w specyfikacji parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+  function to_spec_array() {
+    return array(
+      "type" => $this->type,
+      "type_name" => $this->type_name,
+      "qualifier" => $this->qualifier,
+      "amount" => $this->amount,
+      "tax_type" => $this->tax_type_code,
+      "vat" => $this->vat,
+      "currency_code" => $this->currency_code,
+      "printed_on_product" => $this->printed_on_product,
+      "printed_on_product_name" => $this->printed_on_product_name,
+      "position_on_product" => $this->position_on_product,
+      "price_date_type" => $this->price_date_type,
+      "price_date_value" => ElibriSpec::date($this->price_date_value),
+    );
   }
 }
 
@@ -2082,9 +2818,9 @@ class ElibriSupplierIdentifier {
 
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->type = FirstNodeValue::get($xml_fragment, "SupplierIDType");
-    $this->type_name = FirstNodeValue::get($xml_fragment, "IDTypeName");
-    $this->value = FirstNodeValue::get($xml_fragment, "IDValue");
+    $this->type = ElibriXml::value($xml_fragment, "SupplierIDType");
+    $this->type_name = ElibriXml::value($xml_fragment, "IDTypeName");
+    $this->value = ElibriXml::value($xml_fragment, "IDValue");
   }
 }
 
@@ -2092,32 +2828,60 @@ class ElibriSupplierIdentifier {
 class ElibriSupplier {
 
   public $role;
+
+  //! rola dostawcy jako String, np. 'WHOLESALER' - patrz ElibriDictSupplierRole
+  public $role_name;
+
+  //! rola dostawcy opisowo, po polsku
+  public $role_description;
   public $identifiers = array();
+
+  //! NIP dostawcy - wartość pierwszego identyfikatora
+  public $vat_id;
   public $name;
+
+  /** @deprecated literówka w nazwie pola - użyj $telephone_number */
   public $telephone_numer;
+  public $telephone_number;
   public $email_address;
   public $website;
 
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->role = FirstNodeValue::get($xml_fragment, "SupplierRole");
+    $this->role = ElibriXml::value($xml_fragment, "SupplierRole");
+    $this->role_name = ElibriSpec::name('SupplierRole', $this->role);
+    $this->role_description = ElibriSpec::description('SupplierRole', $this->role);
 
-    foreach ($xml_fragment->getElementsByTagName("SupplierIdentifier") as $xsupid) {
+    foreach (ElibriXml::nodes($xml_fragment, "SupplierIdentifier") as $xsupid) {
       $this->identifiers[] = new ElibriSupplierIdentifier($xsupid);
     }
-
-    $this->name =  FirstNodeValue::get($xml_fragment, "SupplierName");
-    $this->telephone_number = FirstNodeValue::get($xml_fragment, "TelephoneNumber");
-    $this->email_address =  FirstNodeValue::get($xml_fragment, "EmailAddress");
-    if ($xml_fragment->getElementsByTagName("Website")->length > 0) {
-      $this->website = $xml_fragment->getElementsByTagName("Website")->item(0)->getElementsByTagName("WebsiteLink")->item(0)->nodeValue;
+    if (count($this->identifiers) > 0) {
+      $this->vat_id = $this->identifiers[0]->value;
     }
+
+    $this->name =  ElibriXml::value($xml_fragment, "SupplierName");
+    $this->telephone_number = ElibriXml::value($xml_fragment, "TelephoneNumber");
+    $this->telephone_numer = $this->telephone_number;
+    $this->email_address =  ElibriXml::value($xml_fragment, "EmailAddress");
+    $this->website = ElibriXml::value($xml_fragment, "Website/WebsiteLink");
   }
 
   function nip() {
     foreach ($this->identifiers as $id)
       if ($id->type_name=='NIP') return $id->value;
     return NULL;
+  }
+
+  //! Dane w kształcie opisanym w specyfikacji parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+  function to_spec_array() {
+    return array(
+      "role" => $this->role,
+      "role_name" => $this->role_name,
+      "role_description" => $this->role_description,
+      "vat_id" => $this->vat_id,
+      "name" => $this->name,
+      "website" => $this->website,
+    );
   }
 }
 
@@ -2131,7 +2895,9 @@ class ElibriSupplyDetail {
   //! Jedna z wartości ElibriDictProductAvailabilityType
   public $product_availability_name;
   public $pack_quantity;
-  public $prices;
+
+  //! Ceny produktu - lista instancji ElibriPrice, pusta jeśli dostawca nie podał ceny
+  public $prices = array();
 
   //! Informacja o stanie magazynowym produktu
   public $on_hand;
@@ -2142,42 +2908,61 @@ class ElibriSupplyDetail {
   //! Dokładność informacje o stanie magazynowym w postaci tekstu
   public $proximity_name;
 
+  //! Powód braku ceny (kod ONIX) - patrz ElibriDictUnpricedItemType, np. '01' - produkt bezpłatny (książki w otwartym dostępie)
+  public $unpriced_item_type;
+
+  //! dokładność informacji o stanie magazynowym dokładnie tak, jak w ONIX-ie, np. '07' - $proximity zawiera ten kod jako liczbę
+  private $proximity_code;
+
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $supplier = new ElibriSupplier($xml_fragment->getElementsByTagName("Supplier")->item(0));
-
-    $this->supplier = $supplier;
-
-    $this->product_availability = FirstNodeValue::get($xml_fragment, "ProductAvailability");
-    if (ElibriDictProductAvailabilityType::byCode($this->product_availability)) {
-      $this->product_availability_name = ElibriDictProductAvailabilityType::byCode($this->product_availability)->const_name;
+    $xsupplier = ElibriXml::node($xml_fragment, "Supplier");
+    if ($xsupplier) {
+      $this->supplier = new ElibriSupplier($xsupplier);
     }
 
-    if ($xml_fragment->getElementsByTagName("SupplierOwnCoding")->length > 0) {
-      $this->supplier_own_coding = $xml_fragment->getElementsByTagName("SupplierOwnCoding")->item(0)->getElementsByTagName("SupplierCodeValue")->item(0)->nodeValue;
+    $this->product_availability = ElibriXml::value($xml_fragment, "ProductAvailability");
+    $this->product_availability_name = ElibriSpec::name('ProductAvailabilityType', $this->product_availability);
+
+    $this->supplier_own_coding = ElibriXml::value($xml_fragment, "SupplierOwnCoding/SupplierCodeValue");
+
+    $on_hand = ElibriXml::value($xml_fragment, "Stock/OnHand");
+    if ($on_hand !== NULL) {
+      $this->on_hand = intval($on_hand);
     }
 
-    $xstock = $xml_fragment->getElementsByTagName("Stock")->item(0);
-
-    if ($xstock) {
-        if ($xstock->getElementsByTagName("OnHand")->length > 0) {
-          $this->on_hand = FirstNodeValue::get($xstock, "OnHand", true);
-        }
-
-        if ($xstock->getElementsByTagName("Proximity")->length > 0) {
-          $this->proximity = FirstNodeValue::get($xstock, "Proximity", true);
-          if (ElibriDictProximity::byCode($this->proximity)) {
-            $this->proximity_name = ElibriDictProximity::byCode($this->proximity)->const_name;
-          }
-        }
-
+    $this->proximity_code = ElibriXml::value($xml_fragment, "Stock/Proximity");
+    if ($this->proximity_code !== NULL) {
+      $this->proximity = intval($this->proximity_code);
+      $this->proximity_name = ElibriSpec::name('Proximity', $this->proximity_code);
     }
 
-    $this->pack_quantity = FirstNodeValue::get($xml_fragment, "PackQuantity", true);
+    $pack_quantity = ElibriXml::value($xml_fragment, "PackQuantity");
+    if ($pack_quantity !== NULL) {
+      $this->pack_quantity = intval($pack_quantity);
+    }
 
-    foreach ($xml_fragment->getElementsByTagName("Price") as $elem) {
+    $this->unpriced_item_type = ElibriXml::value($xml_fragment, "UnpricedItemType");
+
+    foreach (ElibriXml::nodes($xml_fragment, "Price") as $elem) {
       $this->prices[] = new ElibriPrice($elem);
     }
+  }
+
+  //! Dane w kształcie opisanym w specyfikacji parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+  function to_spec_array() {
+    return array(
+      "supplier" => ElibriSpec::optional($this->supplier),
+      "product_availability" => $this->product_availability,
+      "product_availability_name" => $this->product_availability_name,
+      "supplier_own_coding" => $this->supplier_own_coding,
+      "on_hand" => $this->on_hand,
+      "proximity" => $this->proximity_code,
+      "proximity_name" => $this->proximity_name,
+      "pack_quantity" => $this->pack_quantity,
+      "unpriced_item_type" => $this->unpriced_item_type,
+      "prices" => ElibriSpec::all($this->prices),
+    );
   }
 }
 
@@ -2195,9 +2980,9 @@ class ElibriSender {
 
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->sender_name = FirstNodeValue::get($xml_fragment, "SenderName");
-    $this->contact_name = FirstNodeValue::get($xml_fragment, "ContactName");
-    $this->email_address = FirstNodeValue::get($xml_fragment, "EmailAddress");
+    $this->sender_name = ElibriXml::value($xml_fragment, "SenderName");
+    $this->contact_name = ElibriXml::value($xml_fragment, "ContactName");
+    $this->email_address = ElibriXml::value($xml_fragment, "EmailAddress");
   }
 
 }
@@ -2213,7 +2998,15 @@ class ElibriHeader {
 
   //! Konstruuj obiekt na bazie fragmentu xml-a
   function __construct($xml_fragment) {
-    $this->sender = new ElibriSender($xml_fragment->item(0)->getElementsByTagName("Sender")->item(0));
-    $this->sent_date_time = FirstNodeValue::get($xml_fragment->item(0), "SentDateTime");
+    if ($xml_fragment instanceof DOMNodeList) {
+      $xml_fragment = $xml_fragment->item(0);
+    }
+    $this->sender = new ElibriSender(ElibriXml::node($xml_fragment, "Sender"));
+    $this->sent_date_time = ElibriXml::value($xml_fragment, "SentDateTime");
+  }
+
+  //! Dane w kształcie opisanym w specyfikacji parsera ONIX - patrz ElibriOnixMessage::to_spec_array()
+  function to_spec_array() {
+    return array("sent_date_time" => $this->sent_date_time, "sender" => array("sender_name" => $this->sender->sender_name));
   }
 }
